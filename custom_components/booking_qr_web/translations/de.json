@@ -29,7 +29,7 @@
           "notify": "Push-Meldung an"
         },
         "data_description": {
-          "url_prefix": "Unter dieser Adresse ist der Ordner im Web erreichbar, beginnend mit https, zum Beispiel www.example.com/qr/",
+          "url_prefix": "Unter dieser Adresse ist der Ordner im Web erreichbar, zum Beispiel {example}",
           "check_url": "Lädt eine Testdatei hoch, ruft sie über das URL-Präfix ab und löscht sie wieder. Prüft auch, ob der Ordnerinhalt öffentlich sichtbar ist.",
           "info_code": "In diesen Info-Code schreibt das Modul die vollständige Adresse. Wähle einen Code, den du sonst nicht verwendest.",
           "retries": "So oft wird ein fehlgeschlagener Vorgang wiederholt, bevor die erste Push-Meldung kommt. Danach laufen die Versuche weiter.",
@@ -85,7 +85,7 @@
           "notify": "Push-Meldung an"
         },
         "data_description": {
-          "url_prefix": "Unter dieser Adresse ist der Ordner im Web erreichbar, beginnend mit https, zum Beispiel www.example.com/qr/",
+          "url_prefix": "Unter dieser Adresse ist der Ordner im Web erreichbar, zum Beispiel {example}",
           "check_url": "Lädt eine Testdatei hoch, ruft sie über das URL-Präfix ab und löscht sie wieder. Prüft auch, ob der Ordnerinhalt öffentlich sichtbar ist.",
           "info_code": "In diesen Info-Code schreibt das Modul die vollständige Adresse. Wähle einen Code, den du sonst nicht verwendest.",
           "retries": "So oft wird ein fehlgeschlagener Vorgang wiederholt, bevor die erste Push-Meldung kommt. Danach laufen die Versuche weiter.",

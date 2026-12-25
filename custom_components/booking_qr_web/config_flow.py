@@ -88,6 +88,9 @@ def _count(minimum: int, maximum: int, unit: str | None = None) -> NumberSelecto
     return NumberSelector(config)
 
 
+# Adressen dürfen nicht direkt in den Übersetzungen stehen.
+EXAMPLE = {"example": "https://www.example.com/qr/"}
+
 SETTINGS_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_URL_PREFIX): TextSelector(
@@ -206,6 +209,7 @@ class BookingQrWebConfigFlow(ConfigFlow, domain=DOMAIN):
                 SETTINGS_SCHEMA, user_input
             ),
             errors=errors,
+            description_placeholders=EXAMPLE,
         )
 
     async def async_step_reconfigure(
@@ -255,4 +259,5 @@ class BookingQrWebOptionsFlow(OptionsFlow):
                 SETTINGS_SCHEMA, user_input or self.config_entry.options
             ),
             errors=errors,
+            description_placeholders=EXAMPLE,
         )
