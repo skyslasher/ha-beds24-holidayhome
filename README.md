@@ -9,9 +9,9 @@ Das Repository enthält sieben Integrationen und drei Automationsvorlagen. Jede 
 | `beds24_calendar` | 0.3.0 | Buchungen aus Beds24 als Kalender | [Buchungssteuerung](docs/buchungssteuerung.md) |
 | `booking_control` | 0.2.0 | Ereignisse und Zeitfenster je Wohneinheit | [Buchungssteuerung](docs/buchungssteuerung.md) |
 | `booking_access` | 0.4.0 | Türzugang per PIN und QR-Code in UniFi Access | [Türzugang](docs/tuerzugang.md) |
-| `booking_qr_web` | 0.1.0 | QR-Codes auf Webspace für Mailings aus Beds24 | [QR-Codes](docs/qr-webspace.md) |
+| `booking_qr_web` | 0.1.1 | QR-Codes auf Webspace für Mailings aus Beds24 | [QR-Codes](docs/qr-webspace.md) |
 | `booking_heating` | 0.1.1 | Heizung und Warmwasser mit Vorlauf und Legionellenlauf | [Heizung und Warmwasser](docs/heizung-warmwasser.md) |
-| `booking_wifi` | 0.1.0 | neues WLAN-Passwort je Buchung in UniFi, mit QR-Code | [WLAN-Passwort](docs/wlan-passwort.md) |
+| `booking_wifi` | 0.1.1 | neues WLAN-Passwort je Buchung in UniFi, mit QR-Code | [WLAN-Passwort](docs/wlan-passwort.md) |
 | `booking_display` | 0.1.0 | Sprache und Eigentümermodus der Displays | [Displays](docs/sprache-eigentuemermodus.md) |
 | Vorlage `musikanlage.yaml` | | Musikanlage einschalten und zurücksetzen | [Musikanlage](docs/musikanlage.md) |
 | Vorlagen `buchungsereignis.yaml`, `zeitfenster_schalten.yaml` | | eigene Automationen auslösen | [Buchungssteuerung](docs/buchungssteuerung.md) |

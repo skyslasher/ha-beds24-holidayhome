@@ -29,7 +29,7 @@
           "notify": "Send push notification to"
         },
         "data_description": {
-          "url_prefix": "The web address of the folder, for example https://www.example.com/qr/",
+          "url_prefix": "The web address of the folder, starting with https, for example www.example.com/qr/",
           "check_url": "Uploads a test file, fetches it through the URL prefix and deletes it again. Also checks whether the folder contents are publicly visible.",
           "info_code": "The module writes the full address to this info code. Choose a code you do not use for anything else.",
           "retries": "How often a failed step is repeated before the first push notification. Attempts continue afterwards.",
@@ -85,7 +85,7 @@
           "notify": "Send push notification to"
         },
         "data_description": {
-          "url_prefix": "The web address of the folder, for example https://www.example.com/qr/",
+          "url_prefix": "The web address of the folder, starting with https, for example www.example.com/qr/",
           "check_url": "Uploads a test file, fetches it through the URL prefix and deletes it again. Also checks whether the folder contents are publicly visible.",
           "info_code": "The module writes the full address to this info code. Choose a code you do not use for anything else.",
           "retries": "How often a failed step is repeated before the first push notification. Attempts continue afterwards.",
