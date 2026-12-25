@@ -1,0 +1,176 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Buchungssteuerung einrichten",
+        "description": "Danach legst du Wohneinheiten und Zeitfenster an."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Die Buchungssteuerung ist bereits eingerichtet."
+    }
+  },
+  "config_subentries": {
+    "unit": {
+      "initiate_flow": {
+        "user": "Wohneinheit hinzufügen",
+        "reconfigure": "Wohneinheit ändern"
+      },
+      "entry_type": "Wohneinheit",
+      "step": {
+        "user": {
+          "title": "Wohneinheit anlegen",
+          "data": {
+            "name": "Name",
+            "calendars": "Kalender",
+            "use_blocked": "Blindbuchungen wie Gäste behandeln"
+          },
+          "data_description": {
+            "calendars": "Alle Kalender, deren Buchungen diese Wohneinheit belegen, zum Beispiel der eigene und der für das ganze Haus.",
+            "use_blocked": "Aus: Gesperrte Zeiträume stehen nur im Kalender. An: Sie lösen dasselbe aus wie eine Gästebuchung, zum Beispiel wenn du selbst anreist und dafür sperrst."
+          }
+        },
+        "reconfigure": {
+          "title": "Wohneinheit ändern",
+          "data": {
+            "name": "Name",
+            "calendars": "Kalender",
+            "use_blocked": "Blindbuchungen wie Gäste behandeln"
+          },
+          "data_description": {
+            "calendars": "Alle Kalender, deren Buchungen diese Wohneinheit belegen, zum Beispiel der eigene und der für das ganze Haus.",
+            "use_blocked": "Aus: Gesperrte Zeiträume stehen nur im Kalender. An: Sie lösen dasselbe aus wie eine Gästebuchung, zum Beispiel wenn du selbst anreist und dafür sperrst."
+          }
+        }
+      },
+      "error": {
+        "required": "Wähle mindestens einen Eintrag."
+      },
+      "abort": {
+        "reconfigure_successful": "Die Wohneinheit wurde geändert."
+      }
+    },
+    "window": {
+      "initiate_flow": {
+        "user": "Zeitfenster hinzufügen",
+        "reconfigure": "Zeitfenster ändern"
+      },
+      "entry_type": "Zeitfenster",
+      "step": {
+        "user": {
+          "title": "Zeitfenster anlegen",
+          "data": {
+            "name": "Name",
+            "units": "Wohneinheiten",
+            "start_ref": "Beginn bezogen auf",
+            "start_offset": "Versatz Beginn",
+            "lead_entity": "Vorlauf aus Entität (Minuten vor Anreise)",
+            "end_ref": "Ende bezogen auf",
+            "end_offset": "Versatz Ende",
+            "filter_key": "Nur für Buchungen mit diesem Schlüssel"
+          },
+          "data_description": {
+            "units": "Für eine gemeinsam genutzte Anlage alle Wohneinheiten wählen, die sie versorgt.",
+            "start_offset": "Negativ heißt vorher: -180 beginnt drei Stunden vor dem Bezugspunkt.",
+            "lead_entity": "Ersetzt Bezug und Versatz des Beginns. Ohne gültigen Wert gelten die Angaben darüber.",
+            "end_offset": "Positiv heißt danach: 30 endet eine halbe Stunde nach dem Bezugspunkt.",
+            "filter_key": "Leer lassen, damit jede Buchung zählt. Sonst fragt der nächste Schritt, bei welchen Werten das Zeitfenster gilt."
+          }
+        },
+        "reconfigure": {
+          "title": "Zeitfenster ändern",
+          "data": {
+            "name": "Name",
+            "units": "Wohneinheiten",
+            "start_ref": "Beginn bezogen auf",
+            "start_offset": "Versatz Beginn",
+            "lead_entity": "Vorlauf aus Entität (Minuten vor Anreise)",
+            "end_ref": "Ende bezogen auf",
+            "end_offset": "Versatz Ende",
+            "filter_key": "Nur für Buchungen mit diesem Schlüssel"
+          },
+          "data_description": {
+            "units": "Für eine gemeinsam genutzte Anlage alle Wohneinheiten wählen, die sie versorgt.",
+            "start_offset": "Negativ heißt vorher: -180 beginnt drei Stunden vor dem Bezugspunkt.",
+            "lead_entity": "Ersetzt Bezug und Versatz des Beginns. Ohne gültigen Wert gelten die Angaben darüber.",
+            "end_offset": "Positiv heißt danach: 30 endet eine halbe Stunde nach dem Bezugspunkt.",
+            "filter_key": "Leer lassen, damit jede Buchung zählt. Sonst fragt der nächste Schritt, bei welchen Werten das Zeitfenster gilt."
+          }
+        },
+        "filter": {
+          "title": "Bei welchen Werten von {key}?",
+          "description": "Das Zeitfenster gilt nur für Buchungen, bei denen `{key}` einen dieser Werte hat. Beispiel: Beim Schlüssel lang und den Werten de und en läuft es nur für deutsche und englische Gäste.\n\nOhne Auswahl reicht es, dass `{key}` ausgefüllt ist und nicht 0, nein, no, false, off oder aus lautet.",
+          "data": {
+            "filter_values": "Werte"
+          },
+          "data_description": {
+            "filter_values": "Vorgeschlagen wird, was in deinen Buchungen vorkommt. Eigene Werte kannst du eintippen. Groß- und Kleinschreibung ist egal."
+          }
+        }
+      },
+      "error": {
+        "required": "Wähle mindestens einen Eintrag.",
+        "end_before_start": "Das Ende muss nach dem Beginn liegen."
+      },
+      "abort": {
+        "reconfigure_successful": "Das Zeitfenster wurde geändert."
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "occupied": {
+        "name": "Belegt"
+      },
+      "window": {
+        "name": "Aktiv"
+      }
+    },
+    "sensor": {
+      "next_arrival": {
+        "name": "Nächste Anreise"
+      },
+      "next_departure": {
+        "name": "Nächste Abreise"
+      }
+    }
+  },
+  "issues": {
+    "calendar_missing": {
+      "title": "Kalender {calendar} fehlt",
+      "description": "Die Wohneinheit {unit} verwendet {calendar}, aber dieser Kalender ist nicht geladen. Bis dahin gilt der letzte bekannte Buchungsstand. Wurde der Kalender umbenannt, wähle ihn in der Wohneinheit neu aus."
+    }
+  },
+  "selector": {
+    "reference": {
+      "options": {
+        "arrival": "Anreise",
+        "departure": "Abreise"
+      }
+    }
+  },
+  "services": {
+    "get_bookings": {
+      "name": "Buchungen abrufen",
+      "description": "Liefert laufende und kommende Buchungen je Wohneinheit.",
+      "fields": {
+        "unit": {
+          "name": "Wohneinheit",
+          "description": "Name oder ID. Leer für alle."
+        },
+        "booking_id": {
+          "name": "Buchungsnummer",
+          "description": "Nur diese Buchung."
+        },
+        "include_past": {
+          "name": "Vergangene einschließen",
+          "description": "Auch Buchungen der letzten 30 Tage."
+        },
+        "include_secrets": {
+          "name": "Geheime Werte einschließen",
+          "description": "Liefert auch Werte wie die PIN. Diese erscheinen dann in der Ablaufverfolgung der Automation."
+        }
+      }
+    }
+  }
+}

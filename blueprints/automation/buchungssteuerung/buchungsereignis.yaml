@@ -1,0 +1,80 @@
+blueprint:
+  name: "Buchung: Aktion je Buchungsereignis"
+  description: >
+    Führt Aktionen für jede einzelne Buchung aus, zum Beispiel bei Anreise, bei
+    einer Änderung oder wenn ein Zeitfenster beginnt. In den Aktionen stehen
+    `booking` (das ganze Ereignis) und `data` (deine Felder aus Beds24) bereit,
+    etwa `{{ data.lang }}`.
+  domain: automation
+  homeassistant:
+    min_version: 2026.2.0
+  input:
+    types:
+      name: Ereignisse
+      default:
+        - arrival
+      selector:
+        select:
+          multiple: true
+          options:
+            - label: Buchung neu
+              value: booking_created
+            - label: Buchung geändert
+              value: booking_changed
+            - label: Buchung storniert oder gelöscht
+              value: booking_cancelled
+            - label: Anreise
+              value: arrival
+            - label: Abreise
+              value: departure
+            - label: Zeitfenster beginnt
+              value: window_started
+            - label: Zeitfenster endet
+              value: window_ended
+    units:
+      name: Wohneinheiten
+      description: Namen der Wohneinheiten. Leer lassen für alle.
+      default: []
+      selector:
+        select:
+          multiple: true
+          custom_value: true
+          options: []
+    windows:
+      name: Zeitfenster
+      description: Namen der Zeitfenster. Zählt nur bei Zeitfenster-Ereignissen.
+      default: []
+      selector:
+        select:
+          multiple: true
+          custom_value: true
+          options: []
+    extra_conditions:
+      name: Weitere Bedingungen
+      default: []
+      selector:
+        condition:
+    actions:
+      name: Aktionen
+      selector:
+        action:
+mode: queued
+max: 50
+triggers:
+  - trigger: event
+    event_type: booking_control_event
+variables:
+  types: !input types
+  units: !input units
+  windows: !input windows
+  booking: "{{ trigger.event.data }}"
+  data: "{{ trigger.event.data.data }}"
+conditions:
+  - condition: template
+    value_template: >
+      {{ booking.type in types
+         and (not units or booking.unit in units)
+         and (not windows or booking.window is not defined or booking.window in windows) }}
+  - condition: and
+    conditions: !input extra_conditions
+actions: !input actions

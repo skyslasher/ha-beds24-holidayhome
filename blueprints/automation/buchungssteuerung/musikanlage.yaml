@@ -1,0 +1,494 @@
+blueprint:
+  name: "Buchung: Musikanlage einschalten und zurücksetzen"
+  description: >
+    Schaltet die Musikanlage zu Beginn eines Zeitfensters ein, setzt sie für
+    jede Buchung einmal auf deine Standardeinstellungen zurück und schaltet sie
+    am Ende aus. Nach einem Neustart von Home Assistant bleibt alles, wie es der
+    Gast eingestellt hat. Sind noch andere Gäste da, wird nicht zurückgesetzt.
+    "Aktionen ausführen" im Menü der Automation schaltet zum Testen sofort ein
+    und setzt zurück.
+  domain: automation
+  homeassistant:
+    min_version: 2026.2.0
+  input:
+    window:
+      name: Zeitfenster
+      description: >
+        Sensor "Aktiv" des Zeitfensters für die Musik. "Belegt" einer
+        Wohneinheit ist auch möglich.
+      selector:
+        entity:
+          filter:
+            - integration: booking_control
+              domain: binary_sensor
+    players:
+      name: Lautsprecher und Verstärker
+      description: Alle Geräte, die dieselben Standardeinstellungen bekommen.
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: media_player
+    power:
+      name: Stromversorgung
+      description: >
+        Optional. Schaltsteckdosen, die vor den Geräten ein- und nach ihnen
+        ausgeschaltet werden. Nur für Geräte, die das vertragen.
+      default: []
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain:
+                - switch
+                - input_boolean
+    defaults:
+      name: Standardeinstellungen
+      icon: mdi:tune
+      input:
+        volume:
+          name: Lautstärke
+          default: 25
+          selector:
+            number:
+              min: 0
+              max: 100
+              unit_of_measurement: "%"
+        source:
+          name: Quelle
+          description: >
+            Genau wie im Gerät benannt, zum Beispiel "TV". Leer lassen, um sie
+            nicht zu ändern.
+          default: ""
+          selector:
+            text:
+        sound_mode:
+          name: Klangmodus
+          description: Genau wie im Gerät benannt. Leer lassen, um ihn nicht zu ändern.
+          default: ""
+          selector:
+            text:
+        shuffle:
+          name: Zufallswiedergabe
+          default: false
+          selector:
+            boolean:
+        repeat:
+          name: Wiederholung
+          default: "off"
+          selector:
+            select:
+              options:
+                - label: Aus
+                  value: "off"
+                - label: Alle Titel
+                  value: all
+                - label: Ein Titel
+                  value: one
+        clear_queue:
+          name: Wiedergabe stoppen und Warteschlange leeren
+          default: true
+          selector:
+            boolean:
+        ungroup:
+          name: Gruppen auflösen
+          description: Ausschalten, wenn deine Lautsprecher fest gruppiert sein sollen.
+          default: true
+          selector:
+            boolean:
+        reset_actions:
+          name: Weitere Aktionen beim Zurücksetzen
+          description: >
+            Zum Beispiel eine Szene mit Bass und Höhen oder ein Radiosender.
+            `booking` und `data` enthalten die Buchung, soweit bekannt.
+          default: []
+          selector:
+            action:
+    advanced:
+      name: Erweitert
+      icon: mdi:cog
+      collapsed: true
+      input:
+        reset_conditions:
+          name: Nur zurücksetzen, wenn
+          description: >
+            Zum Beispiel nicht bei Eigentümern. `booking` und `data` enthalten
+            die Buchung. Eingeschaltet wird trotzdem.
+          default: []
+          selector:
+            condition:
+        end_actions:
+          name: Weitere Aktionen beim Ausschalten
+          default: []
+          selector:
+            action:
+        ready_timeout:
+          name: Höchstens auf die Geräte warten
+          default: 180
+          selector:
+            number:
+              min: 0
+              max: 3600
+              unit_of_measurement: s
+              mode: box
+        settle:
+          name: Pause nach dem Einschalten
+          description: Viele Verstärker nehmen in den ersten Sekunden keine Befehle an.
+          default: 5
+          selector:
+            number:
+              min: 0
+              max: 120
+              unit_of_measurement: s
+              mode: box
+        power_off_delay:
+          name: Pause vor dem Abschalten der Stromversorgung
+          default: 30
+          selector:
+            number:
+              min: 0
+              max: 600
+              unit_of_measurement: s
+              mode: box
+        problem_actions:
+          name: Aktionen bei Problemen
+          description: "`problems` enthält die Liste der Probleme als Text."
+          default:
+            - action: persistent_notification.create
+              data:
+                title: Musikanlage
+                message: "{{ problems | join('\n') }}"
+          selector:
+            action:
+mode: queued
+max: 20
+triggers:
+  - trigger: event
+    event_type: booking_control_event
+variables:
+  window: !input window
+  players: !input players
+  power: !input power
+  volume: !input volume
+  source: !input source
+  sound_mode: !input sound_mode
+  clear_queue: !input clear_queue
+  ungroup: !input ungroup
+  # Entscheidet beim Auslösen, was zu tun ist:
+  # manual, reset (ein und zurücksetzen), on (nur ein), off oder none.
+  plan: >
+    {% set event = trigger.event.data if trigger is defined and trigger.event is defined else none %}
+    {% set id = (device_attr(window, 'identifiers') or []) | selectattr(0, 'eq', 'booking_control')
+         | map(attribute=1) | first | default('') %}
+    {% set active = state_attr(window, 'bookings') or [] %}
+    {% if event is none %}
+      {{ {'do': 'manual', 'booking': active | first | default({})} }}
+    {% else %}
+      {% set mine = event.window_id | default(event.unit_id) == id %}
+      {% set begins = mine and event.type in ['window_started', 'arrival'] %}
+      {% set ends = mine and event.type in ['window_ended', 'departure'] %}
+      {% set others = active | rejectattr('booking_id', 'eq', event.booking_id) | list %}
+      {% set ns = namespace(present=false, next=none) %}
+      {% if begins %}
+        {# Ging das Zeitfenster gerade erst an, war niemand vorher da. #}
+        {% set fresh = now() - states[window].last_changed < timedelta(seconds=5) %}
+        {% for other in others if as_datetime(other.end) > now() %}
+          {% set start = as_datetime(other.start) %}
+          {% if start <= now() and (not fresh or start < as_datetime(event.start)) %}
+            {% set ns.present = true %}
+          {% endif %}
+        {% endfor %}
+        {% set reset = event.reason | default('') != 'extended' and not ns.present %}
+        {{ {'do': 'reset' if reset else 'on', 'booking': event} }}
+      {% elif ends and is_state(window, 'off') %}
+        {{ {'do': 'off', 'booking': event} }}
+      {% elif event.type == 'departure' and is_state(window, 'on') %}
+        {# Das Zeitfenster der nächsten Buchung lief schon, als der letzte Gast noch da war. #}
+        {% set limit = [as_datetime(event.end), now()] | min %}
+        {% for other in others if as_datetime(other.end) > now() %}
+          {% if as_datetime(other.start) < limit %}
+            {% set ns.present = true %}
+          {% elif ns.next is none %}
+            {% set ns.next = other %}
+          {% endif %}
+        {% endfor %}
+        {{ {'do': 'reset' if ns.next and not ns.present else 'none', 'booking': ns.next or {}} }}
+      {% else %}
+        {{ {'do': 'none', 'booking': {}} }}
+      {% endif %}
+    {% endif %}
+  booking: "{{ plan.booking }}"
+  data: "{{ plan.booking.data | default({}) }}"
+conditions:
+  - condition: template
+    value_template: "{{ plan.do != 'none' }}"
+actions:
+  - choose:
+      # Ausschalten
+      - conditions:
+          - condition: template
+            value_template: "{{ plan.do == 'off' and is_state(window, 'off') }}"
+        sequence:
+          - variables:
+              problems: >
+                {% set ns = namespace(list=[]) %}
+                {% for player in players if not power and states(player) in ['unavailable', 'unknown'] %}
+                  {% set ns.list = ns.list + [player ~ ' ist nicht erreichbar und wurde nicht ausgeschaltet.'] %}
+                {% endfor %}
+                {{ ns.list }}
+          - repeat:
+              for_each: "{{ players }}"
+              sequence:
+                - variables:
+                    features: "{{ state_attr(repeat.item, 'supported_features') | int(0) }}"
+                - choose:
+                    - conditions: >
+                        {{ is_state(repeat.item, ['playing', 'paused', 'buffering'])
+                           and features | bitwise_and(4096) > 0 }}
+                      sequence:
+                        - action: media_player.media_stop
+                          target:
+                            entity_id: "{{ repeat.item }}"
+                          continue_on_error: true
+                    - conditions: >
+                        {{ is_state(repeat.item, ['playing', 'buffering'])
+                           and features | bitwise_and(1) > 0 }}
+                      sequence:
+                        - action: media_player.media_pause
+                          target:
+                            entity_id: "{{ repeat.item }}"
+                          continue_on_error: true
+                - if: "{{ features | bitwise_and(256) > 0 }}"
+                  then:
+                    - action: media_player.turn_off
+                      target:
+                        entity_id: "{{ repeat.item }}"
+                      continue_on_error: true
+          - if: "{{ power | count > 0 }}"
+            then:
+              - delay:
+                  seconds: !input power_off_delay
+              # Inzwischen kann eine neue Buchung begonnen haben.
+              - if: "{{ is_state(window, 'off') }}"
+                then:
+                  - action: homeassistant.turn_off
+                    target:
+                      entity_id: "{{ power }}"
+                    continue_on_error: true
+          - sequence: !input end_actions
+          - if: "{{ problems | count > 0 }}"
+            then: !input problem_actions
+      # Einschalten
+      - conditions:
+          - condition: template
+            value_template: >
+              {{ plan.do == 'manual' or plan.do in ['on', 'reset'] and is_state(window, 'on') }}
+        sequence:
+          - if: "{{ power | count > 0 }}"
+            then:
+              - action: homeassistant.turn_on
+                target:
+                  entity_id: "{{ power }}"
+                continue_on_error: true
+          - wait_template: >
+              {{ players | select('is_state', ['unavailable', 'unknown']) | list | count == 0 }}
+            timeout:
+              seconds: !input ready_timeout
+            continue_on_timeout: true
+          - variables:
+              sleeping: >
+                {% set ns = namespace(list=[]) %}
+                {% for player in players if is_state(player, ['off', 'standby'])
+                     and state_attr(player, 'supported_features') | int(0) | bitwise_and(128) > 0 %}
+                  {% set ns.list = ns.list + [player] %}
+                {% endfor %}
+                {{ ns.list }}
+          - if: "{{ sleeping | count > 0 }}"
+            then:
+              - action: media_player.turn_on
+                target:
+                  entity_id: "{{ sleeping }}"
+                continue_on_error: true
+              - wait_template: >
+                  {{ sleeping | select('is_state', ['off', 'standby', 'unavailable', 'unknown'])
+                     | list | count == 0 }}
+                timeout:
+                  seconds: !input ready_timeout
+                continue_on_timeout: true
+              - delay:
+                  seconds: !input settle
+          - variables:
+              ready: "{{ players | reject('is_state', ['unavailable', 'unknown']) | list }}"
+              problems: >
+                {% set ns = namespace(list=[]) %}
+                {% for player in players %}
+                  {% if is_state(player, ['unavailable', 'unknown']) %}
+                    {% set ns.list = ns.list + [player ~ ' ist nicht erreichbar.'] %}
+                  {% elif player in sleeping and is_state(player, ['off', 'standby']) %}
+                    {% set ns.list = ns.list + [player ~ ' ließ sich nicht einschalten.'] %}
+                  {% endif %}
+                {% endfor %}
+                {{ ns.list }}
+          - if:
+              - condition: template
+                value_template: "{{ plan.do in ['manual', 'reset'] }}"
+              - condition: and
+                conditions: !input reset_conditions
+            then:
+              - variables:
+                  # Je Fähigkeit die Geräte, die sie haben. Alles andere wird übersprungen.
+                  able: >
+                    {% set bits = {'pause': 1, 'volume': 4, 'mute': 8, 'source': 2048, 'stop': 4096,
+                                   'queue': 8192, 'shuffle': 32768, 'sound_mode': 65536,
+                                   'repeat': 262144, 'group': 524288} %}
+                    {% set ns = namespace(all={}, some=[]) %}
+                    {% for name, bit in bits.items() %}
+                      {% set ns.some = [] %}
+                      {% for player in ready
+                           if state_attr(player, 'supported_features') | int(0) | bitwise_and(bit) > 0 %}
+                        {% set ns.some = ns.some + [player] %}
+                      {% endfor %}
+                      {% set ns.all = dict(ns.all, **{name: ns.some}) %}
+                    {% endfor %}
+                    {{ ns.all }}
+              - variables:
+                  stop: >
+                    {{ able.stop | select('is_state', ['playing', 'paused', 'buffering']) | list
+                       if clear_queue else [] }}
+                  pause: >
+                    {{ able.pause | reject('in', able.stop) | select('is_state', ['playing', 'buffering'])
+                       | list if clear_queue else [] }}
+                  clear: "{{ able.queue if clear_queue else [] }}"
+                  set_source: >
+                    {% set ns = namespace(list=[]) %}
+                    {% for player in able.source if source
+                         and source in (state_attr(player, 'source_list') or [source]) %}
+                      {% set ns.list = ns.list + [player] %}
+                    {% endfor %}
+                    {{ ns.list }}
+                  set_sound_mode: >
+                    {% set ns = namespace(list=[]) %}
+                    {% for player in able.sound_mode if sound_mode
+                         and sound_mode in (state_attr(player, 'sound_mode_list') or [sound_mode]) %}
+                      {% set ns.list = ns.list + [player] %}
+                    {% endfor %}
+                    {{ ns.list }}
+                  grouped: >
+                    {% set ns = namespace(list=[]) %}
+                    {% for player in able.group if ungroup
+                         and (state_attr(player, 'group_members') or []) | count > 1 %}
+                      {% set ns.list = ns.list + [player] %}
+                    {% endfor %}
+                    {{ ns.list }}
+              - if: "{{ stop | count > 0 }}"
+                then:
+                  - action: media_player.media_stop
+                    target:
+                      entity_id: "{{ stop }}"
+                    continue_on_error: true
+              - if: "{{ pause | count > 0 }}"
+                then:
+                  - action: media_player.media_pause
+                    target:
+                      entity_id: "{{ pause }}"
+                    continue_on_error: true
+              - if: "{{ grouped | count > 0 }}"
+                then:
+                  - action: media_player.unjoin
+                    target:
+                      entity_id: "{{ grouped }}"
+                    continue_on_error: true
+              - if: "{{ clear | count > 0 }}"
+                then:
+                  - action: media_player.clear_playlist
+                    target:
+                      entity_id: "{{ clear }}"
+                    continue_on_error: true
+              # Zuerst leiser stellen, weil eine neue Quelle sofort spielen kann.
+              - if: "{{ able.volume | count > 0 }}"
+                then:
+                  - action: media_player.volume_set
+                    target:
+                      entity_id: "{{ able.volume }}"
+                    data:
+                      volume_level: "{{ volume / 100 }}"
+                    continue_on_error: true
+              - if: "{{ set_source | count > 0 }}"
+                then:
+                  - action: media_player.select_source
+                    target:
+                      entity_id: "{{ set_source }}"
+                    data:
+                      source: !input source
+                    continue_on_error: true
+              - if: "{{ set_sound_mode | count > 0 }}"
+                then:
+                  - action: media_player.select_sound_mode
+                    target:
+                      entity_id: "{{ set_sound_mode }}"
+                    data:
+                      sound_mode: !input sound_mode
+                    continue_on_error: true
+              - if: "{{ able.shuffle | count > 0 }}"
+                then:
+                  - action: media_player.shuffle_set
+                    target:
+                      entity_id: "{{ able.shuffle }}"
+                    data:
+                      shuffle: !input shuffle
+                    continue_on_error: true
+              - if: "{{ able.repeat | count > 0 }}"
+                then:
+                  - action: media_player.repeat_set
+                    target:
+                      entity_id: "{{ able.repeat }}"
+                    data:
+                      repeat: !input repeat
+                    continue_on_error: true
+              # Manche Verstärker merken sich die Lautstärke je Quelle.
+              - variables:
+                  switched: >
+                    {{ (set_source + set_sound_mode) | unique | select('in', able.volume) | list }}
+              - if: "{{ switched | count > 0 }}"
+                then:
+                  - delay:
+                      seconds: 2
+                  - action: media_player.volume_set
+                    target:
+                      entity_id: "{{ switched }}"
+                    data:
+                      volume_level: "{{ volume / 100 }}"
+                    continue_on_error: true
+              - variables:
+                  muted: "{{ able.mute | select('is_state_attr', 'is_volume_muted', true) | list }}"
+              - if: "{{ muted | count > 0 }}"
+                then:
+                  - action: media_player.volume_mute
+                    target:
+                      entity_id: "{{ muted }}"
+                    data:
+                      is_volume_muted: false
+                    continue_on_error: true
+              - delay:
+                  seconds: 3
+              - variables:
+                  problems: >
+                    {% set ns = namespace(list=problems) %}
+                    {% for player in ready %}
+                      {% set level = state_attr(player, 'volume_level') %}
+                      {% if player not in able.volume %}
+                        {% set ns.list = ns.list + [player ~ ': Lautstärke lässt sich nicht einstellen.'] %}
+                      {% elif level is number and (level - volume / 100) | abs > 0.03 %}
+                        {% set ns.list = ns.list + [player ~ ': Lautstärke wurde nicht übernommen.'] %}
+                      {% endif %}
+                      {% if source and player not in set_source %}
+                        {% set ns.list = ns.list + [player ~ ': Quelle "' ~ source ~ '" gibt es nicht.'] %}
+                      {% endif %}
+                      {% if sound_mode and player not in set_sound_mode %}
+                        {% set ns.list = ns.list + [player ~ ': Klangmodus "' ~ sound_mode ~ '" gibt es nicht.'] %}
+                      {% endif %}
+                    {% endfor %}
+                    {{ ns.list }}
+              - sequence: !input reset_actions
+          - if: "{{ problems | count > 0 }}"
+            then: !input problem_actions

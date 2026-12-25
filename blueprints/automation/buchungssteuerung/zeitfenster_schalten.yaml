@@ -1,0 +1,55 @@
+blueprint:
+  name: "Buchung: Zeitfenster schaltet etwas ein und aus"
+  description: >
+    Führt Aktionen aus, wenn ein Zeitfenster der Buchungssteuerung beginnt oder
+    endet. Nach einem Neustart von Home Assistant wird der passende Zustand
+    erneut hergestellt. Die Aktionen müssen deshalb gefahrlos wiederholbar sein.
+    Für Einmaliges nimm die Vorlage "Aktion je Buchungsereignis", für die
+    Musikanlage "Musikanlage einschalten und zurücksetzen".
+    In den Aktionen steht `bookings` mit den auslösenden Buchungen bereit.
+  domain: automation
+  homeassistant:
+    min_version: 2026.2.0
+  input:
+    window:
+      name: Zeitfenster
+      description: Sensor "Aktiv" des Zeitfensters. Auch "Belegt" ist möglich.
+      selector:
+        entity:
+          filter:
+            - integration: booking_control
+              domain: binary_sensor
+    start_actions:
+      name: Aktionen beim Beginn
+      default: []
+      selector:
+        action:
+    end_actions:
+      name: Aktionen beim Ende
+      default: []
+      selector:
+        action:
+mode: queued
+max: 10
+triggers:
+  - trigger: state
+    entity_id: !input window
+    to: "on"
+  - trigger: state
+    entity_id: !input window
+    to: "off"
+variables:
+  window: !input window
+  bookings: "{{ state_attr(window, 'bookings') or [] }}"
+actions:
+  - choose:
+      - conditions:
+          - condition: state
+            entity_id: !input window
+            state: "on"
+        sequence: !input start_actions
+      - conditions:
+          - condition: state
+            entity_id: !input window
+            state: "off"
+        sequence: !input end_actions

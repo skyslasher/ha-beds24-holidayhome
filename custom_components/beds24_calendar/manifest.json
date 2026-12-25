@@ -1,0 +1,13 @@
+{
+  "domain": "beds24_calendar",
+  "name": "Beds24 Kalender",
+  "codeowners": ["@skyslasher"],
+  "config_flow": true,
+  "dependencies": ["webhook"],
+  "documentation": "https://github.com/skyslasher/ha-beds24-holidayhome/blob/main/docs/buchungssteuerung.md",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/skyslasher/ha-beds24-holidayhome/issues",
+  "requirements": [],
+  "version": "0.3.0"
+}

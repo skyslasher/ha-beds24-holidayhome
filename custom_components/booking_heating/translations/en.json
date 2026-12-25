@@ -1,0 +1,181 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up heating and hot water",
+        "description": "Then add heating systems and water heaters. Nothing is switched until you turn on the automatic mode of each system."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Heating and hot water is already set up."
+    }
+  },
+  "config_subentries": {
+    "heating": {
+      "initiate_flow": {
+        "user": "Add heating",
+        "reconfigure": "Change heating"
+      },
+      "entry_type": "Heating",
+      "step": {
+        "user": {
+          "title": "Add heating",
+          "data": {
+            "name": "Name",
+            "actuators": "Devices to set",
+            "sensors": "Temperature sensors",
+            "comfort": "Occupied temperature",
+            "eco": "Vacant temperature",
+            "rate": "Heating rate",
+            "buffer": "Buffer before arrival",
+            "room_target": "Room temperature at arrival"
+          },
+          "data_description": {
+            "actuators": "All devices get the same setpoint. Create a shared system only once, even if it serves several units.",
+            "sensors": "The coldest value counts. Leave empty to use the devices' own readings.",
+            "rate": "Degrees gained per hour. The \"Measured heating rate\" sensor later shows the real value.",
+            "room_target": "Only if the device sets the flow temperature of a heating circuit instead of a room temperature. Needs a room sensor."
+          }
+        },
+        "reconfigure": {
+          "title": "Change heating",
+          "data": {
+            "name": "Name",
+            "actuators": "Devices to set",
+            "sensors": "Temperature sensors",
+            "comfort": "Occupied temperature",
+            "eco": "Vacant temperature",
+            "rate": "Heating rate",
+            "buffer": "Buffer before arrival",
+            "room_target": "Room temperature at arrival"
+          },
+          "data_description": {
+            "actuators": "All devices get the same setpoint. Create a shared system only once, even if it serves several units.",
+            "sensors": "The coldest value counts. Leave empty to use the devices' own readings.",
+            "rate": "Degrees gained per hour. The \"Measured heating rate\" sensor later shows the real value.",
+            "room_target": "Only if the device sets the flow temperature of a heating circuit instead of a room temperature. Needs a room sensor."
+          }
+        }
+      },
+      "error": {
+        "required": "Select at least one device.",
+        "already_used": "One of these devices already belongs to another system.",
+        "eco_not_lower": "The vacant temperature must be lower than the occupied one.",
+        "room_sensor_needed": "Select a room sensor."
+      },
+      "abort": {
+        "reconfigure_successful": "The system was changed."
+      }
+    },
+    "water": {
+      "initiate_flow": {
+        "user": "Add hot water",
+        "reconfigure": "Change hot water"
+      },
+      "entry_type": "Hot water",
+      "step": {
+        "user": {
+          "title": "Add hot water",
+          "data": {
+            "name": "Name",
+            "actuators": "Devices to set",
+            "sensors": "Temperature sensors",
+            "comfort": "Occupied temperature",
+            "eco": "Vacant temperature",
+            "rate": "Heating rate",
+            "buffer": "Buffer before arrival",
+            "legionella": "Legionella run before arrival",
+            "legionella_setpoint": "Legionella run setpoint",
+            "legionella_min": "Minimum temperature in the run",
+            "legionella_hold": "Hold time",
+            "legionella_switch": "Also switch on"
+          },
+          "data_description": {
+            "actuators": "All devices get the same setpoint. Create a shared system only once, even if it serves several units.",
+            "sensors": "The coldest value counts. Leave empty to use the devices' own readings.",
+            "rate": "Degrees gained per hour. The \"Measured heating rate\" sensor later shows the real value.",
+            "legionella": "Runs only while no connected unit is occupied.",
+            "legionella_setpoint": "Must suit the system. Scald hazard, a mixing valve is required.",
+            "legionella_min": "A few degrees below the setpoint, as the tank swings around it.",
+            "legionella_switch": "For example a heating element. It is on only during the run."
+          }
+        },
+        "reconfigure": {
+          "title": "Change hot water",
+          "data": {
+            "name": "Name",
+            "actuators": "Devices to set",
+            "sensors": "Temperature sensors",
+            "comfort": "Occupied temperature",
+            "eco": "Vacant temperature",
+            "rate": "Heating rate",
+            "buffer": "Buffer before arrival",
+            "legionella": "Legionella run before arrival",
+            "legionella_setpoint": "Legionella run setpoint",
+            "legionella_min": "Minimum temperature in the run",
+            "legionella_hold": "Hold time",
+            "legionella_switch": "Also switch on"
+          },
+          "data_description": {
+            "actuators": "All devices get the same setpoint. Create a shared system only once, even if it serves several units.",
+            "sensors": "The coldest value counts. Leave empty to use the devices' own readings.",
+            "rate": "Degrees gained per hour. The \"Measured heating rate\" sensor later shows the real value.",
+            "legionella": "Runs only while no connected unit is occupied.",
+            "legionella_setpoint": "Must suit the system. Scald hazard, a mixing valve is required.",
+            "legionella_min": "A few degrees below the setpoint, as the tank swings around it.",
+            "legionella_switch": "For example a heating element. It is on only during the run."
+          }
+        }
+      },
+      "error": {
+        "required": "Select at least one device.",
+        "already_used": "One of these devices already belongs to another system.",
+        "eco_not_lower": "The vacant temperature must be lower than the occupied one.",
+        "min_above_setpoint": "The minimum must not exceed the setpoint.",
+        "min_below_comfort": "The minimum must not be below the occupied temperature."
+      },
+      "abort": {
+        "reconfigure_successful": "The system was changed."
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "lead": {
+        "name": "Lead time"
+      },
+      "status": {
+        "name": "Mode",
+        "state": {
+          "disabled": "Automatic off",
+          "no_window": "No window linked",
+          "unknown_demand": "Bookings unknown",
+          "idle": "Setback",
+          "comfort": "Comfort",
+          "legionella": "Legionella run"
+        }
+      },
+      "measured_rate": {
+        "name": "Measured heating rate"
+      },
+      "last_run": {
+        "name": "Last legionella run"
+      }
+    },
+    "switch": {
+      "automatic": {
+        "name": "Automatic"
+      }
+    }
+  },
+  "issues": {
+    "device_failed": {
+      "title": "{plant}: device does not accept the setpoint",
+      "description": "{entity} is unreachable or shows a different value after several attempts. Check the device and its permitted range before guests arrive."
+    },
+    "legionella_incomplete": {
+      "title": "{plant}: legionella run incomplete",
+      "description": "The minimum temperature was not held long enough before arrival. The system is back at normal temperature. Check heating rate, sensors and the device's maximum. This notice clears after the next complete run."
+    }
+  }
+}

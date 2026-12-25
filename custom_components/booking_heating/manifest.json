@@ -1,0 +1,14 @@
+{
+  "domain": "booking_heating",
+  "name": "Buchungssteuerung Heizung und Warmwasser",
+  "codeowners": ["@skyslasher"],
+  "config_flow": true,
+  "dependencies": ["booking_control"],
+  "documentation": "https://github.com/skyslasher/ha-beds24-holidayhome/blob/main/docs/heizung-warmwasser.md",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/skyslasher/ha-beds24-holidayhome/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.1"
+}

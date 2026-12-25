@@ -1,0 +1,196 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect UniFi Access",
+        "description": "The module starts in test mode. It only reads and shows what it would do.",
+        "data": {
+          "host": "UniFi console address",
+          "port": "Port",
+          "token": "API token",
+          "verify_ssl": "Verify certificate"
+        },
+        "data_description": {
+          "token": "In UniFi Access under Settings > General > Advanced > API Token. Required permissions: view:space, view:visitor, edit:visitor, view:credential.",
+          "verify_ssl": "Only enable this if the console has a valid certificate. It is self-signed by default."
+        }
+      },
+      "reconfigure": {
+        "title": "Change connection",
+        "data": {
+          "host": "UniFi console address",
+          "port": "Port",
+          "token": "API token",
+          "verify_ssl": "Verify certificate"
+        },
+        "data_description": {
+          "token": "In UniFi Access under Settings > General > Advanced > API Token. Required permissions: view:space, view:visitor, edit:visitor, view:credential.",
+          "verify_ssl": "Only enable this if the console has a valid certificate. It is self-signed by default."
+        }
+      },
+      "reauth_confirm": {
+        "title": "New API token required",
+        "description": "UniFi Access rejects the token. It has expired or lacks a permission. Existing accesses keep working.",
+        "data": {
+          "token": "API token"
+        },
+        "data_description": {
+          "token": "In UniFi Access under Settings > General > Advanced > API Token. Required permissions: view:space, view:visitor, edit:visitor, view:credential."
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "UniFi Access rejects the token. Check its validity and permissions.",
+      "cannot_connect": "UniFi Access cannot be reached or did not answer as expected."
+    },
+    "abort": {
+      "already_configured": "This console is already set up.",
+      "reauth_successful": "The change was saved.",
+      "reconfigure_successful": "The change was saved."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Operating mode",
+        "data": {
+          "dry_run": "Test mode"
+        },
+        "data_description": {
+          "dry_run": "In test mode the module changes nothing in UniFi Access."
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "assignment": {
+      "initiate_flow": {
+        "user": "Add door assignment",
+        "reconfigure": "Change door assignment"
+      },
+      "entry_type": "Door assignment",
+      "step": {
+        "user": {
+          "title": "Add door assignment",
+          "data": {
+            "name": "Name",
+            "units": "Units",
+            "resources": "Doors and door groups",
+            "pin_key": "PIN key",
+            "start_offset": "Start relative to arrival",
+            "end_offset": "End relative to departure"
+          },
+          "data_description": {
+            "units": "Bookings of these units get access.",
+            "resources": "Also select shared doors such as the front door or garage.",
+            "pin_key": "The key in the Beds24 calendar that holds the PIN.",
+            "start_offset": "Negative means before arrival.",
+            "end_offset": "Positive means after departure."
+          }
+        },
+        "reconfigure": {
+          "title": "Change door assignment",
+          "data": {
+            "name": "Name",
+            "units": "Units",
+            "resources": "Doors and door groups",
+            "pin_key": "PIN key",
+            "start_offset": "Start relative to arrival",
+            "end_offset": "End relative to departure"
+          },
+          "data_description": {
+            "units": "Bookings of these units get access.",
+            "resources": "Also select shared doors such as the front door or garage.",
+            "pin_key": "The key in the Beds24 calendar that holds the PIN.",
+            "start_offset": "Negative means before arrival.",
+            "end_offset": "Positive means after departure."
+          }
+        }
+      },
+      "error": {
+        "required": "A value is missing here."
+      },
+      "abort": {
+        "no_units": "First create units in Buchungssteuerung.",
+        "cannot_connect": "UniFi Access cannot be reached or did not answer as expected.",
+        "reconfigure_successful": "The change was saved."
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "problem": {
+        "name": "Problem"
+      }
+    },
+    "sensor": {
+      "accesses": {
+        "name": "Created accesses"
+      },
+      "last_sync": {
+        "name": "Last sync"
+      },
+      "upcoming": {
+        "name": "Access {number}"
+      },
+      "pending_changes": {
+        "name": "Pending changes"
+      }
+    },
+    "image": {
+      "upcoming_qr": {
+        "name": "QR code access {number}"
+      }
+    }
+  },
+  "issues": {
+    "pin_missing": {
+      "title": "Bookings without a PIN",
+      "description": "These bookings have no PIN shortly before arrival: {items}. Enter it in Beds24. An existing access keeps its current PIN."
+    },
+    "pin_invalid": {
+      "title": "Invalid PIN",
+      "description": "A PIN must have 4 to 8 digits. Affected bookings: {items}. An existing access keeps its current PIN."
+    },
+    "pin_conflict": {
+      "title": "PIN used twice",
+      "description": "These bookings have the same PIN as another booking at the same time: {items}. The new access is only created once you enter a different PIN in Beds24."
+    },
+    "rejected": {
+      "title": "UniFi Access rejects accesses",
+      "description": "Affected bookings with error code: {items}. Common reasons: the PIN already belongs to someone else, its length does not match the UniFi Access setting, or a door was deleted."
+    },
+    "unit_missing": {
+      "title": "Unit missing",
+      "description": "These door assignments refer to a deleted unit: {items}. Open them and select the units again. Until then, affected accesses are not deleted early."
+    },
+    "pin_not_secret": {
+      "title": "PIN is not marked as secret",
+      "description": "Add these keys to the secret keys of the Beds24 calendar: {items}. Otherwise the PIN appears in the calendar and in the database."
+    },
+    "dry_run": {
+      "title": "Door access runs in test mode",
+      "description": "No accesses are created. The device page shows what the module would do under \"Access 1\" to \"Access 6\", the \"Check accesses\" action shows everything. Then turn off test mode under Configure.{items}"
+    },
+    "qr_failed": {
+      "title": "QR codes missing",
+      "description": "UniFi Access does not deliver a QR code ({items}). PINs are not affected. This needs UniFi Access 3.3.10 or later and the view:credential permission on the API token. Enter a new token via \"Reconfigure\". Otherwise the module tries again every hour."
+    }
+  },
+  "services": {
+    "check_accesses": {
+      "name": "Check accesses",
+      "description": "Shows doors, period and what the module would do in UniFi Access for each booking. Changes nothing. Without input it returns all bookings. The result contains neither names nor PINs.",
+      "fields": {
+        "booking_id": {
+          "name": "Booking number",
+          "description": "The number from Beds24."
+        },
+        "date": {
+          "name": "Day",
+          "description": "All accesses that touch this day."
+        }
+      }
+    }
+  }
+}

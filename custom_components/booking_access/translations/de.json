@@ -1,0 +1,196 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "UniFi Access verbinden",
+        "description": "Das Modul startet im Testbetrieb. Es liest nur und zeigt, was es tun würde.",
+        "data": {
+          "host": "Adresse der UniFi-Konsole",
+          "port": "Port",
+          "token": "API-Token",
+          "verify_ssl": "Zertifikat prüfen"
+        },
+        "data_description": {
+          "token": "In UniFi Access unter Einstellungen > Allgemein > Erweitert > API-Token. Nötige Rechte: view:space, view:visitor, edit:visitor, view:credential.",
+          "verify_ssl": "Nur einschalten, wenn die Konsole ein gültiges Zertifikat hat. Ab Werk ist es selbst signiert."
+        }
+      },
+      "reconfigure": {
+        "title": "Verbindung ändern",
+        "data": {
+          "host": "Adresse der UniFi-Konsole",
+          "port": "Port",
+          "token": "API-Token",
+          "verify_ssl": "Zertifikat prüfen"
+        },
+        "data_description": {
+          "token": "In UniFi Access unter Einstellungen > Allgemein > Erweitert > API-Token. Nötige Rechte: view:space, view:visitor, edit:visitor, view:credential.",
+          "verify_ssl": "Nur einschalten, wenn die Konsole ein gültiges Zertifikat hat. Ab Werk ist es selbst signiert."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Neues API-Token nötig",
+        "description": "UniFi Access lehnt das Token ab. Es ist abgelaufen oder ihm fehlt ein Recht. Bereits angelegte Zugänge funktionieren weiter.",
+        "data": {
+          "token": "API-Token"
+        },
+        "data_description": {
+          "token": "In UniFi Access unter Einstellungen > Allgemein > Erweitert > API-Token. Nötige Rechte: view:space, view:visitor, edit:visitor, view:credential."
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "UniFi Access lehnt das Token ab. Prüfe Gültigkeit und Rechte.",
+      "cannot_connect": "UniFi Access ist nicht erreichbar oder antwortet nicht wie erwartet."
+    },
+    "abort": {
+      "already_configured": "Diese Konsole ist bereits eingerichtet.",
+      "reauth_successful": "Die Änderung wurde gespeichert.",
+      "reconfigure_successful": "Die Änderung wurde gespeichert."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Betriebsart",
+        "data": {
+          "dry_run": "Testbetrieb"
+        },
+        "data_description": {
+          "dry_run": "Im Testbetrieb ändert das Modul nichts in UniFi Access."
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "assignment": {
+      "initiate_flow": {
+        "user": "Türzuordnung hinzufügen",
+        "reconfigure": "Türzuordnung ändern"
+      },
+      "entry_type": "Türzuordnung",
+      "step": {
+        "user": {
+          "title": "Türzuordnung hinzufügen",
+          "data": {
+            "name": "Name",
+            "units": "Wohneinheiten",
+            "resources": "Türen und Türgruppen",
+            "pin_key": "Schlüssel der PIN",
+            "start_offset": "Beginn gegenüber der Anreise",
+            "end_offset": "Ende gegenüber der Abreise"
+          },
+          "data_description": {
+            "units": "Buchungen dieser Wohneinheiten bekommen Zugang.",
+            "resources": "Auch gemeinsame Türen wie Haustür oder Garage auswählen.",
+            "pin_key": "Der Schlüssel im Beds24-Kalender, unter dem die PIN steht.",
+            "start_offset": "Negativ heißt vor der Anreise.",
+            "end_offset": "Positiv heißt nach der Abreise."
+          }
+        },
+        "reconfigure": {
+          "title": "Türzuordnung ändern",
+          "data": {
+            "name": "Name",
+            "units": "Wohneinheiten",
+            "resources": "Türen und Türgruppen",
+            "pin_key": "Schlüssel der PIN",
+            "start_offset": "Beginn gegenüber der Anreise",
+            "end_offset": "Ende gegenüber der Abreise"
+          },
+          "data_description": {
+            "units": "Buchungen dieser Wohneinheiten bekommen Zugang.",
+            "resources": "Auch gemeinsame Türen wie Haustür oder Garage auswählen.",
+            "pin_key": "Der Schlüssel im Beds24-Kalender, unter dem die PIN steht.",
+            "start_offset": "Negativ heißt vor der Anreise.",
+            "end_offset": "Positiv heißt nach der Abreise."
+          }
+        }
+      },
+      "error": {
+        "required": "Hier fehlt eine Angabe."
+      },
+      "abort": {
+        "no_units": "Lege zuerst in der Buchungssteuerung Wohneinheiten an.",
+        "cannot_connect": "UniFi Access ist nicht erreichbar oder antwortet nicht wie erwartet.",
+        "reconfigure_successful": "Die Änderung wurde gespeichert."
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "problem": {
+        "name": "Störung"
+      }
+    },
+    "sensor": {
+      "accesses": {
+        "name": "Angelegte Zugänge"
+      },
+      "last_sync": {
+        "name": "Letzter Abgleich"
+      },
+      "upcoming": {
+        "name": "Zugang {number}"
+      },
+      "pending_changes": {
+        "name": "Ausstehende Änderungen"
+      }
+    },
+    "image": {
+      "upcoming_qr": {
+        "name": "QR-Code Zugang {number}"
+      }
+    }
+  },
+  "issues": {
+    "pin_missing": {
+      "title": "Buchungen ohne PIN",
+      "description": "Bei diesen Buchungen fehlt kurz vor der Anreise die PIN: {items}. Trage sie in Beds24 ein. Ein bestehender Zugang bleibt mit der bisherigen PIN gültig."
+    },
+    "pin_invalid": {
+      "title": "PIN ist ungültig",
+      "description": "Eine PIN muss aus 4 bis 8 Ziffern bestehen. Betroffene Buchungen: {items}. Ein bestehender Zugang bleibt mit der bisherigen PIN gültig."
+    },
+    "pin_conflict": {
+      "title": "PIN doppelt vergeben",
+      "description": "Diese Buchungen haben dieselbe PIN wie eine gleichzeitige andere Buchung: {items}. Der neue Zugang wird erst angelegt, wenn du in Beds24 eine andere PIN einträgst."
+    },
+    "rejected": {
+      "title": "UniFi Access lehnt Zugänge ab",
+      "description": "Betroffene Buchungen mit Fehlercode: {items}. Häufige Gründe: Die PIN gehört schon einer anderen Person, ihre Länge passt nicht zur Einstellung in UniFi Access, oder eine Tür wurde gelöscht."
+    },
+    "unit_missing": {
+      "title": "Wohneinheit fehlt",
+      "description": "Diese Türzuordnungen verweisen auf eine gelöschte Wohneinheit: {items}. Öffne sie und wähle die Wohneinheiten neu. Bis dahin werden betroffene Zugänge nicht vorzeitig gelöscht."
+    },
+    "pin_not_secret": {
+      "title": "PIN ist nicht als geheim markiert",
+      "description": "Trage diese Schlüssel im Beds24-Kalender unter den geheimen Schlüsseln ein: {items}. Sonst steht die PIN im Kalender und in der Datenbank."
+    },
+    "dry_run": {
+      "title": "Türzugang läuft im Testbetrieb",
+      "description": "Es werden keine Zugänge angelegt. Was das Modul tun würde, steht auf der Geräteseite unter \"Zugang 1\" bis \"Zugang 6\", vollständig in der Aktion \"Zugänge prüfen\". Schalte den Testbetrieb danach unter Konfigurieren aus.{items}"
+    },
+    "qr_failed": {
+      "title": "QR-Codes fehlen",
+      "description": "UniFi Access liefert keinen QR-Code ({items}). Die PINs sind davon nicht betroffen. Nötig sind UniFi Access 3.3.10 oder neuer und das Recht view:credential am API-Token. Ein neues Token trägst du über \"Neu konfigurieren\" ein. Sonst folgt stündlich ein neuer Versuch."
+    }
+  },
+  "services": {
+    "check_accesses": {
+      "name": "Zugänge prüfen",
+      "description": "Zeigt je Buchung Türen, Zeitraum und was das Modul in UniFi Access tun würde. Ändert nichts. Ohne Angaben kommen alle Buchungen. Das Ergebnis enthält weder Namen noch PINs.",
+      "fields": {
+        "booking_id": {
+          "name": "Buchungsnummer",
+          "description": "Die Nummer aus Beds24."
+        },
+        "date": {
+          "name": "Tag",
+          "description": "Alle Zugänge, die diesen Tag berühren."
+        }
+      }
+    }
+  }
+}

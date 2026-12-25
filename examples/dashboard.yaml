@@ -1,0 +1,47 @@
+# Beispiel für ein Display in der Wohneinheit EG.
+# Einfügen: neues Dashboard anlegen, Bearbeiten, Raw-Konfigurationseditor.
+# Ersetze sensor.display_eg_sprache und binary_sensor.display_eg_eigentumermodus
+# durch die Entitäten deines Interfaces.
+title: Display EG
+views:
+  - title: Start
+    path: start
+    type: sections
+    max_columns: 2
+    sections:
+      # Für alle: eigene Texte in der Sprache der Buchung.
+      - type: grid
+        cards:
+          - type: markdown
+            content: |
+              {% set texte = {
+                'de': ['Willkommen', 'Schön, dass du da bist.'],
+                'en': ['Welcome', 'We are happy to have you.'],
+                'fr': ['Bienvenue', 'Nous sommes heureux de vous accueillir.'],
+              } %}
+              {% set sprache = states('sensor.display_eg_sprache') %}
+              {% set t = texte.get(sprache, texte['en']) %}
+              # {{ t[0] }}
+              {{ t[1] }}
+      # Nur im Gästemodus.
+      - type: grid
+        visibility:
+          - condition: state
+            entity: binary_sensor.display_eg_eigentumermodus
+            state_not: "on"
+        cards:
+          - type: heading
+            heading: Gästebereich
+      # Nur im Eigentümermodus.
+      - type: grid
+        visibility:
+          - condition: state
+            entity: binary_sensor.display_eg_eigentumermodus
+            state: "on"
+        cards:
+          - type: heading
+            heading: Eigentümerbereich
+          - type: entities
+            entities:
+              - entity: sensor.display_eg_sprache
+              - entity: binary_sensor.display_eg_eigentumermodus

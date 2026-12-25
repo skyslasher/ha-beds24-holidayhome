@@ -1,0 +1,18 @@
+get_bookings:
+  fields:
+    unit:
+      example: Wohnung EG
+      selector:
+        text:
+    booking_id:
+      example: "12345678"
+      selector:
+        text:
+    include_past:
+      default: false
+      selector:
+        boolean:
+    include_secrets:
+      default: false
+      selector:
+        boolean:

@@ -1,0 +1,10 @@
+check_accesses:
+  fields:
+    booking_id:
+      example: "12345678"
+      selector:
+        text:
+    date:
+      example: "2026-12-01"
+      selector:
+        date:

@@ -1,0 +1,150 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Webspace verbinden",
+        "description": "Zur Prüfung legt das Modul eine Testdatei an und löscht sie gleich wieder.",
+        "data": {
+          "host": "FTP-Server",
+          "port": "Port",
+          "encryption": "Verschlüsselung",
+          "username": "Benutzername",
+          "password": "Passwort",
+          "folder": "Ordner auf dem Server"
+        },
+        "data_description": {
+          "encryption": "Ohne Verschlüsselung gehen Passwort und QR-Codes offen durchs Internet.",
+          "folder": "Zum Beispiel /htdocs/qr. Der Ordner muss schon existieren. Am besten ein eigener Ordner nur für die QR-Codes."
+        }
+      },
+      "settings": {
+        "title": "Adresse und Meldungen",
+        "description": "Die Adresse eines QR-Codes besteht aus dem URL-Präfix und einem zufälligen Dateinamen.",
+        "data": {
+          "url_prefix": "URL-Präfix",
+          "check_url": "Adresse prüfen",
+          "info_code": "Info-Code in Beds24",
+          "retries": "Wiederholungen bis zur Meldung",
+          "retry_minutes": "Abstand der Versuche",
+          "notify": "Push-Meldung an"
+        },
+        "data_description": {
+          "url_prefix": "Unter dieser Adresse ist der Ordner im Web erreichbar, zum Beispiel https://www.example.com/qr/",
+          "check_url": "Lädt eine Testdatei hoch, ruft sie über das URL-Präfix ab und löscht sie wieder. Prüft auch, ob der Ordnerinhalt öffentlich sichtbar ist.",
+          "info_code": "In diesen Info-Code schreibt das Modul die vollständige Adresse. Wähle einen Code, den du sonst nicht verwendest.",
+          "retries": "So oft wird ein fehlgeschlagener Vorgang wiederholt, bevor die erste Push-Meldung kommt. Danach laufen die Versuche weiter.",
+          "notify": "Geräte mit der Home-Assistant-App und andere Benachrichtigungsdienste. Ohne Auswahl erscheinen Störungen nur unter Reparaturen."
+        }
+      },
+      "reconfigure": {
+        "title": "Webspace ändern",
+        "description": "Beim Wechsel von Server, Port oder Benutzer löscht das Modul die QR-Codes auf dem alten Webspace. Danach lädt es sie neu hoch und trägt die neuen Adressen in Beds24 ein.",
+        "data": {
+          "host": "FTP-Server",
+          "port": "Port",
+          "encryption": "Verschlüsselung",
+          "username": "Benutzername",
+          "password": "Passwort",
+          "folder": "Ordner auf dem Server"
+        },
+        "data_description": {
+          "encryption": "Ohne Verschlüsselung gehen Passwort und QR-Codes offen durchs Internet.",
+          "folder": "Zum Beispiel /htdocs/qr. Der Ordner muss schon existieren. Am besten ein eigener Ordner nur für die QR-Codes."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Der FTP-Server ist nicht erreichbar.",
+      "invalid_auth": "Der FTP-Server lehnt Benutzername oder Passwort ab.",
+      "certificate": "Das Zertifikat des FTP-Servers gilt nicht für diesen Servernamen. Verwende den Namen aus dem Zertifikat oder schalte die Prüfung ab.",
+      "no_tls": "Der FTP-Server bietet keine Verschlüsselung (FTPS) an.",
+      "folder_missing": "Den Ordner gibt es nicht, oder er ist nicht zugänglich.",
+      "not_writable": "In diesem Ordner kann das Modul keine Dateien anlegen oder löschen.",
+      "invalid_url": "Das ist keine gültige Adresse. Sie beginnt mit https:// oder http://.",
+      "invalid_code": "Erlaubt sind Buchstaben, Ziffern, Bindestrich und Unterstrich.",
+      "url_unreachable": "Der Webserver ist unter dem URL-Präfix nicht erreichbar.",
+      "url_mismatch": "Die Testdatei ist unter dem URL-Präfix nicht abrufbar. Ordner und Präfix passen nicht zusammen.",
+      "listing_public": "Der Webserver zeigt den Inhalt des Ordners öffentlich an, die geheimen Dateinamen wären damit sichtbar. Lege eine leere Datei index.html in den Ordner oder schalte die Verzeichnisanzeige ab."
+    },
+    "abort": {
+      "already_configured": "Es ist schon ein Webspace eingerichtet.",
+      "reconfigure_successful": "Die Änderung wurde gespeichert."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Adresse und Meldungen",
+        "description": "Die Adresse eines QR-Codes besteht aus dem URL-Präfix und einem zufälligen Dateinamen.",
+        "data": {
+          "url_prefix": "URL-Präfix",
+          "check_url": "Adresse prüfen",
+          "info_code": "Info-Code in Beds24",
+          "retries": "Wiederholungen bis zur Meldung",
+          "retry_minutes": "Abstand der Versuche",
+          "notify": "Push-Meldung an"
+        },
+        "data_description": {
+          "url_prefix": "Unter dieser Adresse ist der Ordner im Web erreichbar, zum Beispiel https://www.example.com/qr/",
+          "check_url": "Lädt eine Testdatei hoch, ruft sie über das URL-Präfix ab und löscht sie wieder. Prüft auch, ob der Ordnerinhalt öffentlich sichtbar ist.",
+          "info_code": "In diesen Info-Code schreibt das Modul die vollständige Adresse. Wähle einen Code, den du sonst nicht verwendest.",
+          "retries": "So oft wird ein fehlgeschlagener Vorgang wiederholt, bevor die erste Push-Meldung kommt. Danach laufen die Versuche weiter.",
+          "notify": "Geräte mit der Home-Assistant-App und andere Benachrichtigungsdienste. Ohne Auswahl erscheinen Störungen nur unter Reparaturen."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Der FTP-Server ist nicht erreichbar.",
+      "invalid_auth": "Der FTP-Server lehnt Benutzername oder Passwort ab.",
+      "certificate": "Das Zertifikat des FTP-Servers gilt nicht für diesen Servernamen. Verwende den Namen aus dem Zertifikat oder schalte die Prüfung ab.",
+      "no_tls": "Der FTP-Server bietet keine Verschlüsselung (FTPS) an.",
+      "folder_missing": "Den Ordner gibt es nicht, oder er ist nicht zugänglich.",
+      "not_writable": "In diesem Ordner kann das Modul keine Dateien anlegen oder löschen.",
+      "invalid_url": "Das ist keine gültige Adresse. Sie beginnt mit https:// oder http://.",
+      "invalid_code": "Erlaubt sind Buchstaben, Ziffern, Bindestrich und Unterstrich.",
+      "url_unreachable": "Der Webserver ist unter dem URL-Präfix nicht erreichbar.",
+      "url_mismatch": "Die Testdatei ist unter dem URL-Präfix nicht abrufbar. Ordner und Präfix passen nicht zusammen.",
+      "listing_public": "Der Webserver zeigt den Inhalt des Ordners öffentlich an, die geheimen Dateinamen wären damit sichtbar. Lege eine leere Datei index.html in den Ordner oder schalte die Verzeichnisanzeige ab."
+    }
+  },
+  "selector": {
+    "encryption": {
+      "options": {
+        "tls": "FTPS mit Prüfung des Zertifikats",
+        "tls_unverified": "FTPS ohne Prüfung des Zertifikats",
+        "none": "Keine (einfaches FTP)"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "problem": {
+        "name": "Störung"
+      }
+    },
+    "button": {
+      "renew": {
+        "name": "Alles neu hochladen"
+      }
+    },
+    "sensor": {
+      "published": {
+        "name": "Bereitgestellte QR-Codes"
+      }
+    }
+  },
+  "issues": {
+    "failed": {
+      "title": "QR-Codes für Gäste: Störung",
+      "description": "{items}"
+    },
+    "old_server": {
+      "title": "QR-Codes auf dem alten Webspace",
+      "description": "Auf dem früheren Webspace liegen noch QR-Codes, die das Modul nicht löschen konnte: {items}. Lösche sie dort von Hand. Der Hinweis verschwindet, sobald die Buchungen vorbei sind."
+    },
+    "url_not_secret": {
+      "title": "Adresse des QR-Codes ist nicht geheim",
+      "description": "Trage diese Schlüssel im Beds24-Kalender unter den geheimen Schlüsseln ein: {items}. Sonst steht die Adresse des Türcodes im Kalender und in der Datenbank."
+    }
+  }
+}

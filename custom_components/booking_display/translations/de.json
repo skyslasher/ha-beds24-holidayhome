@@ -1,0 +1,99 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Buchungsanzeige einrichten",
+        "description": "Danach legst du je Wohneinheit ein Interface an."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Die Buchungsanzeige ist bereits eingerichtet."
+    }
+  },
+  "config_subentries": {
+    "interface": {
+      "initiate_flow": {
+        "user": "Interface hinzufügen",
+        "reconfigure": "Interface ändern"
+      },
+      "entry_type": "Interface",
+      "step": {
+        "user": {
+          "title": "Interface hinzufügen",
+          "data": {
+            "name": "Name",
+            "unit": "Wohneinheit",
+            "users": "Benutzer der Displays",
+            "language_key": "Schlüssel der Sprache",
+            "default_language": "Standardsprache",
+            "fallback_language": "Ersatzsprache",
+            "lead": "Sprache vor der Anreise umstellen",
+            "owner_key": "Schlüssel für den Eigentümermodus",
+            "owner_values": "Erlaubte Werte"
+          },
+          "data_description": {
+            "users": "Die Sprache dieser Benutzer wird umgestellt, auf allen Geräten, an denen sie angemeldet sind. Wähle nur Benutzer, die ausschließlich für Displays da sind, nicht deinen eigenen.",
+            "language_key": "Schlüssel aus dem Kalender, zum Beispiel lang. Leer lassen, damit immer die Standardsprache gilt.",
+            "default_language": "Gilt ohne Buchung und wenn die Buchung keine Sprache nennt.",
+            "fallback_language": "Gilt, wenn Home Assistant die Sprache der Buchung nicht kennt.",
+            "lead": "Wirkt erst, wenn der vorige Gast abgereist ist.",
+            "owner_key": "Schlüssel aus dem Kalender, zum Beispiel eigentuemer. Leer lassen, wenn du keinen Eigentümermodus brauchst.",
+            "owner_values": "Leer lassen, damit jeder Wert außer 0, nein, no, false, off und aus zählt."
+          }
+        },
+        "reconfigure": {
+          "title": "Interface ändern",
+          "data": {
+            "name": "Name",
+            "unit": "Wohneinheit",
+            "users": "Benutzer der Displays",
+            "language_key": "Schlüssel der Sprache",
+            "default_language": "Standardsprache",
+            "fallback_language": "Ersatzsprache",
+            "lead": "Sprache vor der Anreise umstellen",
+            "owner_key": "Schlüssel für den Eigentümermodus",
+            "owner_values": "Erlaubte Werte"
+          },
+          "data_description": {
+            "users": "Die Sprache dieser Benutzer wird umgestellt, auf allen Geräten, an denen sie angemeldet sind. Wähle nur Benutzer, die ausschließlich für Displays da sind, nicht deinen eigenen.",
+            "language_key": "Schlüssel aus dem Kalender, zum Beispiel lang. Leer lassen, damit immer die Standardsprache gilt.",
+            "default_language": "Gilt ohne Buchung und wenn die Buchung keine Sprache nennt.",
+            "fallback_language": "Gilt, wenn Home Assistant die Sprache der Buchung nicht kennt.",
+            "lead": "Wirkt erst, wenn der vorige Gast abgereist ist.",
+            "owner_key": "Schlüssel aus dem Kalender, zum Beispiel eigentuemer. Leer lassen, wenn du keinen Eigentümermodus brauchst.",
+            "owner_values": "Leer lassen, damit jeder Wert außer 0, nein, no, false, off und aus zählt."
+          }
+        }
+      },
+      "error": {
+        "user_taken": "Ein gewählter Benutzer gehört schon zu einem anderen Interface."
+      },
+      "abort": {
+        "reconfigure_successful": "Das Interface wurde geändert.",
+        "no_units": "Lege zuerst in der Buchungssteuerung eine Wohneinheit an."
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "language": {
+        "name": "Sprache"
+      }
+    },
+    "binary_sensor": {
+      "owner_mode": {
+        "name": "Eigentümermodus"
+      }
+    }
+  },
+  "issues": {
+    "unit_missing": {
+      "title": "Wohneinheit für {interface} fehlt",
+      "description": "Die Wohneinheit des Interfaces {interface} wurde gelöscht. Wähle im Interface eine andere aus oder lösche es."
+    },
+    "profile_not_writable": {
+      "title": "Sprache lässt sich nicht umstellen",
+      "description": "Home Assistant hat die Änderung am Benutzerprofil abgelehnt, vermutlich nach einem Update. Die Sensoren funktionieren weiter. Einzelheiten stehen im Protokoll."
+    }
+  }
+}

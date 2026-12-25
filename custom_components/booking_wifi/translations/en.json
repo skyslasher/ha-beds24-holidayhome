@@ -1,0 +1,135 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect UniFi console",
+        "data": {
+          "host": "UniFi console address",
+          "api_key": "API key",
+          "verify_ssl": "Verify certificate"
+        },
+        "data_description": {
+          "host": "IP address or name on the local network, for example 192.168.1.1.",
+          "api_key": "Create it in UniFi Network under Settings > Integrations.",
+          "verify_ssl": "Only turn this on if the console has a valid certificate. It does not have one by default."
+        }
+      },
+      "site": {
+        "title": "Choose site",
+        "data": {
+          "site_id": "Site"
+        }
+      },
+      "reconfigure": {
+        "title": "Change UniFi console",
+        "data": {
+          "host": "UniFi console address",
+          "api_key": "API key",
+          "verify_ssl": "Verify certificate"
+        },
+        "data_description": {
+          "host": "IP address or name on the local network, for example 192.168.1.1.",
+          "api_key": "Create it in UniFi Network under Settings > Integrations.",
+          "verify_ssl": "Only turn this on if the console has a valid certificate. It does not have one by default."
+        }
+      },
+      "reauth_confirm": {
+        "title": "New API key",
+        "description": "UniFi rejects the stored API key.",
+        "data": {
+          "api_key": "API key"
+        },
+        "data_description": {
+          "api_key": "Create it in UniFi Network under Settings > Integrations."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "UniFi is unreachable or gave an unexpected answer. UniFi Network version 10 or later is required.",
+      "invalid_auth": "UniFi rejects the API key.",
+      "no_sites": "The console reports no site.",
+      "wrong_site": "The previous site does not exist on this console."
+    },
+    "abort": {
+      "already_configured": "This site is already set up.",
+      "reconfigure_successful": "The change was saved.",
+      "reauth_successful": "The change was saved."
+    }
+  },
+  "config_subentries": {
+    "wifi": {
+      "initiate_flow": {
+        "user": "Add WiFi",
+        "reconfigure": "Change WiFi"
+      },
+      "entry_type": "WiFi",
+      "step": {
+        "user": {
+          "title": "Add WiFi",
+          "description": "From now on the password of this WiFi changes after every departure. Devices that permanently use it will then lose their connection.",
+          "data": {
+            "wifi_id": "WiFi",
+            "units": "Units",
+            "delay": "Delay after departure"
+          },
+          "data_description": {
+            "units": "All units whose guests use this WiFi.",
+            "delay": "The old password stays valid for this long. If the next guest arrives earlier, it changes on their arrival."
+          }
+        },
+        "reconfigure": {
+          "title": "Change WiFi",
+          "data": {
+            "units": "Units",
+            "delay": "Delay after departure"
+          },
+          "data_description": {
+            "units": "All units whose guests use this WiFi.",
+            "delay": "The old password stays valid for this long. If the next guest arrives earlier, it changes on their arrival."
+          }
+        }
+      },
+      "error": {
+        "required": "Choose at least one unit.",
+        "cannot_connect": "UniFi is unreachable or gave an unexpected answer. UniFi Network version 10 or later is required.",
+        "unsupported": "This WiFi does not have a single shared password. WPA2 and WPA3 Personal without multiple passwords are supported."
+      },
+      "abort": {
+        "no_units": "Create a unit in Buchungssteuerung first.",
+        "no_wifis": "There is no other WiFi to add.",
+        "cannot_connect": "UniFi is unreachable or gave an unexpected answer. UniFi Network version 10 or later is required.",
+        "reconfigure_successful": "The change was saved."
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "rotate": {
+        "name": "New password"
+      }
+    },
+    "image": {
+      "qr_code": {
+        "name": "QR code"
+      },
+      "card": {
+        "name": "QR code with password"
+      }
+    },
+    "sensor": {
+      "last_rotation": {
+        "name": "Last password change"
+      }
+    }
+  },
+  "issues": {
+    "rotation_failed": {
+      "title": "WiFi {wifi}: password change fails",
+      "description": "The old password is still valid. Home Assistant retries every 5 minutes. Message: {error}"
+    },
+    "rotation_missed": {
+      "title": "WiFi {wifi}: password not changed",
+      "description": "The change was not possible before the last arrival. The current guest uses the previous guest's password. It changes after they leave, or right away with the \"New password\" button. That disconnects connected devices."
+    }
+  }
+}

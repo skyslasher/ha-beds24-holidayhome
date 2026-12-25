@@ -1,0 +1,15 @@
+{
+  "domain": "booking_display",
+  "name": "Buchungsanzeige",
+  "after_dependencies": ["frontend"],
+  "codeowners": ["@skyslasher"],
+  "config_flow": true,
+  "dependencies": ["booking_control"],
+  "documentation": "https://github.com/skyslasher/ha-beds24-holidayhome/blob/main/docs/sprache-eigentuemermodus.md",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/skyslasher/ha-beds24-holidayhome/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

@@ -1,0 +1,150 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect web space",
+        "description": "To check the connection, the module creates a test file and deletes it right away.",
+        "data": {
+          "host": "FTP server",
+          "port": "Port",
+          "encryption": "Encryption",
+          "username": "Username",
+          "password": "Password",
+          "folder": "Folder on the server"
+        },
+        "data_description": {
+          "encryption": "Without encryption, the password and QR codes travel openly over the internet.",
+          "folder": "For example /htdocs/qr. The folder must already exist. Preferably a folder used only for the QR codes."
+        }
+      },
+      "settings": {
+        "title": "Address and notifications",
+        "description": "The address of a QR code consists of the URL prefix and a random file name.",
+        "data": {
+          "url_prefix": "URL prefix",
+          "check_url": "Check address",
+          "info_code": "Info code in Beds24",
+          "retries": "Retries before notifying",
+          "retry_minutes": "Time between attempts",
+          "notify": "Send push notification to"
+        },
+        "data_description": {
+          "url_prefix": "The web address of the folder, for example https://www.example.com/qr/",
+          "check_url": "Uploads a test file, fetches it through the URL prefix and deletes it again. Also checks whether the folder contents are publicly visible.",
+          "info_code": "The module writes the full address to this info code. Choose a code you do not use for anything else.",
+          "retries": "How often a failed step is repeated before the first push notification. Attempts continue afterwards.",
+          "notify": "Devices with the Home Assistant app and other notification services. If empty, problems only appear under Repairs."
+        }
+      },
+      "reconfigure": {
+        "title": "Change web space",
+        "description": "When the server, port or user changes, the module deletes the QR codes on the old web space. It then uploads them again and writes the new addresses to Beds24.",
+        "data": {
+          "host": "FTP server",
+          "port": "Port",
+          "encryption": "Encryption",
+          "username": "Username",
+          "password": "Password",
+          "folder": "Folder on the server"
+        },
+        "data_description": {
+          "encryption": "Without encryption, the password and QR codes travel openly over the internet.",
+          "folder": "For example /htdocs/qr. The folder must already exist. Preferably a folder used only for the QR codes."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "The FTP server cannot be reached.",
+      "invalid_auth": "The FTP server rejects the username or password.",
+      "certificate": "The certificate of the FTP server is not valid for this server name. Use the name from the certificate or turn off verification.",
+      "no_tls": "The FTP server does not offer encryption (FTPS).",
+      "folder_missing": "The folder does not exist or is not accessible.",
+      "not_writable": "The module cannot create or delete files in this folder.",
+      "invalid_url": "This is not a valid address. It starts with https:// or http://.",
+      "invalid_code": "Only letters, digits, hyphens and underscores are allowed.",
+      "url_unreachable": "The web server cannot be reached at the URL prefix.",
+      "url_mismatch": "The test file is not available at the URL prefix. Folder and prefix do not match.",
+      "listing_public": "The web server shows the folder contents publicly, which would reveal the secret file names. Put an empty index.html file in the folder or turn off directory listing."
+    },
+    "abort": {
+      "already_configured": "A web space is already set up.",
+      "reconfigure_successful": "The change was saved."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Address and notifications",
+        "description": "The address of a QR code consists of the URL prefix and a random file name.",
+        "data": {
+          "url_prefix": "URL prefix",
+          "check_url": "Check address",
+          "info_code": "Info code in Beds24",
+          "retries": "Retries before notifying",
+          "retry_minutes": "Time between attempts",
+          "notify": "Send push notification to"
+        },
+        "data_description": {
+          "url_prefix": "The web address of the folder, for example https://www.example.com/qr/",
+          "check_url": "Uploads a test file, fetches it through the URL prefix and deletes it again. Also checks whether the folder contents are publicly visible.",
+          "info_code": "The module writes the full address to this info code. Choose a code you do not use for anything else.",
+          "retries": "How often a failed step is repeated before the first push notification. Attempts continue afterwards.",
+          "notify": "Devices with the Home Assistant app and other notification services. If empty, problems only appear under Repairs."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "The FTP server cannot be reached.",
+      "invalid_auth": "The FTP server rejects the username or password.",
+      "certificate": "The certificate of the FTP server is not valid for this server name. Use the name from the certificate or turn off verification.",
+      "no_tls": "The FTP server does not offer encryption (FTPS).",
+      "folder_missing": "The folder does not exist or is not accessible.",
+      "not_writable": "The module cannot create or delete files in this folder.",
+      "invalid_url": "This is not a valid address. It starts with https:// or http://.",
+      "invalid_code": "Only letters, digits, hyphens and underscores are allowed.",
+      "url_unreachable": "The web server cannot be reached at the URL prefix.",
+      "url_mismatch": "The test file is not available at the URL prefix. Folder and prefix do not match.",
+      "listing_public": "The web server shows the folder contents publicly, which would reveal the secret file names. Put an empty index.html file in the folder or turn off directory listing."
+    }
+  },
+  "selector": {
+    "encryption": {
+      "options": {
+        "tls": "FTPS with certificate verification",
+        "tls_unverified": "FTPS without certificate verification",
+        "none": "None (plain FTP)"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "problem": {
+        "name": "Problem"
+      }
+    },
+    "button": {
+      "renew": {
+        "name": "Upload everything again"
+      }
+    },
+    "sensor": {
+      "published": {
+        "name": "Published QR codes"
+      }
+    }
+  },
+  "issues": {
+    "failed": {
+      "title": "QR codes for guests: problem",
+      "description": "{items}"
+    },
+    "old_server": {
+      "title": "QR codes on the old web space",
+      "description": "The previous web space still holds QR codes the module could not delete: {items}. Delete them there by hand. This notice disappears once the bookings are over."
+    },
+    "url_not_secret": {
+      "title": "QR code address is not secret",
+      "description": "Add these keys to the secret keys of the Beds24 calendar: {items}. Otherwise the address of the door code ends up in the calendar and the database."
+    }
+  }
+}

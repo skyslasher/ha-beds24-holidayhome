@@ -1,0 +1,13 @@
+{
+  "domain": "booking_qr_web",
+  "name": "Buchungs-QR-Codes auf Webspace",
+  "codeowners": ["@skyslasher"],
+  "config_flow": true,
+  "dependencies": ["beds24_calendar", "booking_access", "booking_control"],
+  "documentation": "https://github.com/skyslasher/ha-beds24-holidayhome/blob/main/docs/qr-webspace.md",
+  "integration_type": "service",
+  "iot_class": "cloud_push",
+  "issue_tracker": "https://github.com/skyslasher/ha-beds24-holidayhome/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

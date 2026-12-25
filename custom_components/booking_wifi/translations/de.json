@@ -1,0 +1,135 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "UniFi-Konsole verbinden",
+        "data": {
+          "host": "Adresse der UniFi-Konsole",
+          "api_key": "API-Schlüssel",
+          "verify_ssl": "Zertifikat prüfen"
+        },
+        "data_description": {
+          "host": "IP-Adresse oder Name im lokalen Netz, zum Beispiel 192.168.1.1.",
+          "api_key": "In UniFi Network unter Einstellungen > Integrationen erstellen.",
+          "verify_ssl": "Nur einschalten, wenn die Konsole ein gültiges Zertifikat hat. Ab Werk ist das nicht der Fall."
+        }
+      },
+      "site": {
+        "title": "Standort wählen",
+        "data": {
+          "site_id": "Standort"
+        }
+      },
+      "reconfigure": {
+        "title": "UniFi-Konsole ändern",
+        "data": {
+          "host": "Adresse der UniFi-Konsole",
+          "api_key": "API-Schlüssel",
+          "verify_ssl": "Zertifikat prüfen"
+        },
+        "data_description": {
+          "host": "IP-Adresse oder Name im lokalen Netz, zum Beispiel 192.168.1.1.",
+          "api_key": "In UniFi Network unter Einstellungen > Integrationen erstellen.",
+          "verify_ssl": "Nur einschalten, wenn die Konsole ein gültiges Zertifikat hat. Ab Werk ist das nicht der Fall."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Neuer API-Schlüssel",
+        "description": "UniFi lehnt den gespeicherten API-Schlüssel ab.",
+        "data": {
+          "api_key": "API-Schlüssel"
+        },
+        "data_description": {
+          "api_key": "In UniFi Network unter Einstellungen > Integrationen erstellen."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "UniFi ist nicht erreichbar oder antwortet unerwartet. Nötig ist UniFi Network ab Version 10.",
+      "invalid_auth": "UniFi lehnt den API-Schlüssel ab.",
+      "no_sites": "Die Konsole meldet keinen Standort.",
+      "wrong_site": "Der bisherige Standort ist auf dieser Konsole nicht vorhanden."
+    },
+    "abort": {
+      "already_configured": "Dieser Standort ist bereits eingerichtet.",
+      "reconfigure_successful": "Die Änderung ist gespeichert.",
+      "reauth_successful": "Die Änderung ist gespeichert."
+    }
+  },
+  "config_subentries": {
+    "wifi": {
+      "initiate_flow": {
+        "user": "WLAN hinzufügen",
+        "reconfigure": "WLAN ändern"
+      },
+      "entry_type": "WLAN",
+      "step": {
+        "user": {
+          "title": "WLAN hinzufügen",
+          "description": "Ab jetzt wechselt das Passwort dieses WLANs nach jeder Abreise. Geräte, die dauerhaft darin angemeldet sind, verlieren dann die Verbindung.",
+          "data": {
+            "wifi_id": "WLAN",
+            "units": "Wohneinheiten",
+            "delay": "Wartezeit nach der Abreise"
+          },
+          "data_description": {
+            "units": "Alle Wohneinheiten, deren Gäste dieses WLAN nutzen.",
+            "delay": "So lange gilt das alte Passwort noch. Reist vorher der nächste Gast an, wechselt es bei dessen Anreise."
+          }
+        },
+        "reconfigure": {
+          "title": "WLAN ändern",
+          "data": {
+            "units": "Wohneinheiten",
+            "delay": "Wartezeit nach der Abreise"
+          },
+          "data_description": {
+            "units": "Alle Wohneinheiten, deren Gäste dieses WLAN nutzen.",
+            "delay": "So lange gilt das alte Passwort noch. Reist vorher der nächste Gast an, wechselt es bei dessen Anreise."
+          }
+        }
+      },
+      "error": {
+        "required": "Wähle mindestens eine Wohneinheit.",
+        "cannot_connect": "UniFi ist nicht erreichbar oder antwortet unerwartet. Nötig ist UniFi Network ab Version 10.",
+        "unsupported": "Dieses WLAN hat kein einzelnes gemeinsames Passwort. Möglich sind WPA2 und WPA3 Personal ohne mehrere Passwörter."
+      },
+      "abort": {
+        "no_units": "Lege zuerst in der Buchungssteuerung eine Wohneinheit an.",
+        "no_wifis": "Es gibt kein weiteres WLAN zum Hinzufügen.",
+        "cannot_connect": "UniFi ist nicht erreichbar oder antwortet unerwartet. Nötig ist UniFi Network ab Version 10.",
+        "reconfigure_successful": "Die Änderung ist gespeichert."
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "rotate": {
+        "name": "Neues Passwort"
+      }
+    },
+    "image": {
+      "qr_code": {
+        "name": "QR-Code"
+      },
+      "card": {
+        "name": "QR-Code mit Passwort"
+      }
+    },
+    "sensor": {
+      "last_rotation": {
+        "name": "Letzter Passwortwechsel"
+      }
+    }
+  },
+  "issues": {
+    "rotation_failed": {
+      "title": "WLAN {wifi}: Passwortwechsel klappt nicht",
+      "description": "Das alte Passwort gilt weiter. Home Assistant versucht es alle 5 Minuten erneut. Meldung: {error}"
+    },
+    "rotation_missed": {
+      "title": "WLAN {wifi}: Passwort nicht gewechselt",
+      "description": "Der Wechsel war vor der letzten Anreise nicht möglich. Der aktuelle Gast nutzt das Passwort seines Vorgängers. Es wechselt nach seiner Abreise, oder sofort über die Taste \"Neues Passwort\". Dabei werden verbundene Geräte getrennt."
+    }
+  }
+}

@@ -1,0 +1,159 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Mit Beds24 verbinden",
+        "description": "Create an invite code in Beds24 under Settings > Marketplace > API with read access to bookings, bookings-personal and properties. To publish QR codes for guests, also include write access to bookings. The code works once and is valid for 24 hours.",
+        "data": {
+          "auth_type": "Art des Zugangs",
+          "credential": "Invite-Code oder Token"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Beds24 hat den Zugang abgelehnt. Prüfe Code und Rechte. Ein Invite-Code funktioniert nur einmal.",
+      "cannot_connect": "Beds24 ist gerade nicht erreichbar."
+    },
+    "abort": {
+      "already_configured": "Dieses Beds24-Konto ist bereits eingerichtet.",
+      "reauth_successful": "Der Zugang wurde erneuert.",
+      "wrong_account": "Der Zugang gehört zu einem anderen Beds24-Konto.",
+      "reconfigure_successful": "Access has been renewed."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Abruf",
+        "description": "Optional: Trage diese Adresse in Beds24 unter Einstellungen > Unterkünfte > Zugang > Buchungs-Webhook ein. Änderungen kommen dann sofort an statt erst beim nächsten Abruf. Home Assistant muss dafür aus dem Internet erreichbar sein.\n\n`{webhook_url}`",
+        "data": {
+          "scan_minutes": "Abruf alle ... Minuten"
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "calendar": {
+      "initiate_flow": {
+        "user": "Kalender hinzufügen",
+        "reconfigure": "Kalender ändern"
+      },
+      "entry_type": "Kalender",
+      "step": {
+        "user": {
+          "title": "Kalender anlegen",
+          "data": {
+            "name": "Name",
+            "rooms": "Räume aus Beds24",
+            "statuses": "Buchungsstatus",
+            "include_blocked": "Blindbuchungen übernehmen",
+            "days_back": "Vergangene Buchungen anzeigen",
+            "check_in": "Anreise ab",
+            "check_out": "Abreise bis",
+            "check_in_source": "Abweichende Anreisezeit aus",
+            "check_out_source": "Abweichende Abreisezeit aus",
+            "title_template": "Titel des Eintrags",
+            "fields": "Felder und Info-Codes",
+            "secret_keys": "Geheime Schlüssel"
+          },
+          "data_description": {
+            "check_in": "Leer lassen, um die Zeit aus Beds24 zu übernehmen.",
+            "check_out": "Leer lassen, um die Zeit aus Beds24 zu übernehmen.",
+            "title_template": "Feldnamen in geschweiften Klammern werden ersetzt.",
+            "fields": "Auswählen oder selbst eintippen. Mit schlüssel=quelle vergibst du einen eigenen Namen, zum Beispiel pin=info:TUERCODE.",
+            "secret_keys": "Diese Werte erscheinen nicht im Kalender und nicht in Ereignissen.",
+            "include_blocked": "Zeigt auch in Beds24 gesperrte Zeiträume im Kalender. Ob sie Heizung, Zugang und Ähnliches auslösen, legst du in der Buchungssteuerung je Wohneinheit fest.",
+            "days_back": "So viele Tage nach der Abreise bleibt eine Buchung im Kalender. 0 zeigt nur laufende und kommende.",
+            "check_in_source": "Info-Code oder Feld, in dem die Uhrzeit einer einzelnen Buchung steht, zum Beispiel info:ARRIVAL-TIME. Fehlt die Angabe oder ist sie nicht lesbar, gilt die normale Anreisezeit.",
+            "check_out_source": "Info-Code oder Feld, in dem die Uhrzeit einer einzelnen Buchung steht, zum Beispiel info:DEPARTURE-TIME. Fehlt die Angabe oder ist sie nicht lesbar, gilt die normale Abreisezeit."
+          }
+        },
+        "reconfigure": {
+          "title": "Kalender ändern",
+          "data": {
+            "name": "Name",
+            "rooms": "Räume aus Beds24",
+            "statuses": "Buchungsstatus",
+            "include_blocked": "Blindbuchungen übernehmen",
+            "days_back": "Vergangene Buchungen anzeigen",
+            "check_in": "Anreise ab",
+            "check_out": "Abreise bis",
+            "check_in_source": "Abweichende Anreisezeit aus",
+            "check_out_source": "Abweichende Abreisezeit aus",
+            "title_template": "Titel des Eintrags",
+            "fields": "Felder und Info-Codes",
+            "secret_keys": "Geheime Schlüssel"
+          },
+          "data_description": {
+            "check_in": "Leer lassen, um die Zeit aus Beds24 zu übernehmen.",
+            "check_out": "Leer lassen, um die Zeit aus Beds24 zu übernehmen.",
+            "title_template": "Feldnamen in geschweiften Klammern werden ersetzt.",
+            "fields": "Auswählen oder selbst eintippen. Mit schlüssel=quelle vergibst du einen eigenen Namen, zum Beispiel pin=info:TUERCODE.",
+            "secret_keys": "Diese Werte erscheinen nicht im Kalender und nicht in Ereignissen.",
+            "include_blocked": "Zeigt auch in Beds24 gesperrte Zeiträume im Kalender. Ob sie Heizung, Zugang und Ähnliches auslösen, legst du in der Buchungssteuerung je Wohneinheit fest.",
+            "days_back": "So viele Tage nach der Abreise bleibt eine Buchung im Kalender. 0 zeigt nur laufende und kommende.",
+            "check_in_source": "Info-Code oder Feld, in dem die Uhrzeit einer einzelnen Buchung steht, zum Beispiel info:ARRIVAL-TIME. Fehlt die Angabe oder ist sie nicht lesbar, gilt die normale Anreisezeit.",
+            "check_out_source": "Info-Code oder Feld, in dem die Uhrzeit einer einzelnen Buchung steht, zum Beispiel info:DEPARTURE-TIME. Fehlt die Angabe oder ist sie nicht lesbar, gilt die normale Abreisezeit."
+          }
+        }
+      },
+      "error": {
+        "invalid_field": "Dieses Feld gibt es nicht: {field}. Info-Codes beginnen mit info:, zum Beispiel info:ARRIVAL-TIME.",
+        "no_rooms": "Wähle mindestens einen Raum."
+      },
+      "abort": {
+        "entry_not_loaded": "Das Beds24-Konto ist gerade nicht geladen.",
+        "reconfigure_successful": "Der Kalender wurde geändert."
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "last_sync": {
+        "name": "Letzter Abgleich"
+      }
+    },
+    "button": {
+      "sync_now": {
+        "name": "Jetzt abgleichen"
+      }
+    }
+  },
+  "selector": {
+    "auth_type": {
+      "options": {
+        "invite_code": "Invite-Code (empfohlen)",
+        "long_life_token": "Long-Life-Token"
+      }
+    },
+    "status": {
+      "options": {
+        "confirmed": "Bestätigt",
+        "new": "Neu",
+        "request": "Anfrage zur Buchung",
+        "inquiry": "Unverbindliche Anfrage"
+      }
+    }
+  },
+  "exceptions": {
+    "sync_failed": {
+      "message": "Der Abgleich mit Beds24 ist fehlgeschlagen: {error}"
+    }
+  },
+  "services": {
+    "check_bookings": {
+      "name": "Buchung prüfen",
+      "description": "Fragt Beds24 nach einer Buchung und nennt je Kalender, warum sie angezeigt wird oder fehlt. Das Ergebnis enthält keine Gästedaten.",
+      "fields": {
+        "booking_id": {
+          "name": "Buchungsnummer",
+          "description": "Die Nummer aus Beds24."
+        },
+        "date": {
+          "name": "Tag",
+          "description": "Statt der Nummer: alle Buchungen, die diesen Tag berühren."
+        }
+      }
+    }
+  }
+}

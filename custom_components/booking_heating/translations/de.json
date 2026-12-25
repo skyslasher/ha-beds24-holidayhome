@@ -1,0 +1,181 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Heizung und Warmwasser einrichten",
+        "description": "Danach legst du Heizungen und Warmwasserbereiter an. Geschaltet wird erst, wenn du je Anlage die Automatik einschaltest."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Heizung und Warmwasser ist bereits eingerichtet."
+    }
+  },
+  "config_subentries": {
+    "heating": {
+      "initiate_flow": {
+        "user": "Heizung hinzufügen",
+        "reconfigure": "Heizung ändern"
+      },
+      "entry_type": "Heizung",
+      "step": {
+        "user": {
+          "title": "Heizung hinzufügen",
+          "data": {
+            "name": "Name",
+            "actuators": "Zu stellende Geräte",
+            "sensors": "Temperaturfühler",
+            "comfort": "Temperatur bei Belegung",
+            "eco": "Temperatur bei Leerstand",
+            "rate": "Aufheizrate",
+            "buffer": "Reserve vor Anreise",
+            "room_target": "Raumtemperatur bei Anreise"
+          },
+          "data_description": {
+            "actuators": "Alle Geräte erhalten denselben Sollwert. Eine gemeinsame Anlage nur einmal anlegen, auch wenn sie mehrere Wohneinheiten versorgt.",
+            "sensors": "Es zählt der kälteste Wert. Leer lassen, um die Messwerte der Geräte selbst zu nehmen.",
+            "rate": "Wie viele Grad die Anlage in einer Stunde schafft. Der Sensor \"Gemessene Aufheizrate\" zeigt später den echten Wert.",
+            "room_target": "Nur ausfüllen, wenn das Gerät eine Vorlauftemperatur des Heizkreises stellt statt einer Raumtemperatur. Braucht einen Raumfühler."
+          }
+        },
+        "reconfigure": {
+          "title": "Heizung ändern",
+          "data": {
+            "name": "Name",
+            "actuators": "Zu stellende Geräte",
+            "sensors": "Temperaturfühler",
+            "comfort": "Temperatur bei Belegung",
+            "eco": "Temperatur bei Leerstand",
+            "rate": "Aufheizrate",
+            "buffer": "Reserve vor Anreise",
+            "room_target": "Raumtemperatur bei Anreise"
+          },
+          "data_description": {
+            "actuators": "Alle Geräte erhalten denselben Sollwert. Eine gemeinsame Anlage nur einmal anlegen, auch wenn sie mehrere Wohneinheiten versorgt.",
+            "sensors": "Es zählt der kälteste Wert. Leer lassen, um die Messwerte der Geräte selbst zu nehmen.",
+            "rate": "Wie viele Grad die Anlage in einer Stunde schafft. Der Sensor \"Gemessene Aufheizrate\" zeigt später den echten Wert.",
+            "room_target": "Nur ausfüllen, wenn das Gerät eine Vorlauftemperatur des Heizkreises stellt statt einer Raumtemperatur. Braucht einen Raumfühler."
+          }
+        }
+      },
+      "error": {
+        "required": "Wähle mindestens ein Gerät.",
+        "already_used": "Eines dieser Geräte gehört schon zu einer anderen Anlage.",
+        "eco_not_lower": "Die Temperatur bei Leerstand muss niedriger sein als bei Belegung.",
+        "room_sensor_needed": "Wähle einen Raumfühler."
+      },
+      "abort": {
+        "reconfigure_successful": "Die Anlage wurde geändert."
+      }
+    },
+    "water": {
+      "initiate_flow": {
+        "user": "Warmwasser hinzufügen",
+        "reconfigure": "Warmwasser ändern"
+      },
+      "entry_type": "Warmwasser",
+      "step": {
+        "user": {
+          "title": "Warmwasser hinzufügen",
+          "data": {
+            "name": "Name",
+            "actuators": "Zu stellende Geräte",
+            "sensors": "Temperaturfühler",
+            "comfort": "Temperatur bei Belegung",
+            "eco": "Temperatur bei Leerstand",
+            "rate": "Aufheizrate",
+            "buffer": "Reserve vor Anreise",
+            "legionella": "Legionellenlauf vor Anreise",
+            "legionella_setpoint": "Sollwert im Legionellenlauf",
+            "legionella_min": "Mindesttemperatur im Legionellenlauf",
+            "legionella_hold": "Haltezeit",
+            "legionella_switch": "Zusätzlich einschalten"
+          },
+          "data_description": {
+            "actuators": "Alle Geräte erhalten denselben Sollwert. Eine gemeinsame Anlage nur einmal anlegen, auch wenn sie mehrere Wohneinheiten versorgt.",
+            "sensors": "Es zählt der kälteste Wert. Leer lassen, um die Messwerte der Geräte selbst zu nehmen.",
+            "rate": "Wie viele Grad die Anlage in einer Stunde schafft. Der Sensor \"Gemessene Aufheizrate\" zeigt später den echten Wert.",
+            "legionella": "Läuft nur, wenn keine versorgte Wohneinheit belegt ist.",
+            "legionella_setpoint": "Muss zur Anlage passen. Verbrühungsgefahr, ein Mischventil ist nötig.",
+            "legionella_min": "Einige Grad unter dem Sollwert, weil der Speicher um den Sollwert schwankt.",
+            "legionella_switch": "Zum Beispiel ein Heizstab. Er ist nur während des Laufs an."
+          }
+        },
+        "reconfigure": {
+          "title": "Warmwasser ändern",
+          "data": {
+            "name": "Name",
+            "actuators": "Zu stellende Geräte",
+            "sensors": "Temperaturfühler",
+            "comfort": "Temperatur bei Belegung",
+            "eco": "Temperatur bei Leerstand",
+            "rate": "Aufheizrate",
+            "buffer": "Reserve vor Anreise",
+            "legionella": "Legionellenlauf vor Anreise",
+            "legionella_setpoint": "Sollwert im Legionellenlauf",
+            "legionella_min": "Mindesttemperatur im Legionellenlauf",
+            "legionella_hold": "Haltezeit",
+            "legionella_switch": "Zusätzlich einschalten"
+          },
+          "data_description": {
+            "actuators": "Alle Geräte erhalten denselben Sollwert. Eine gemeinsame Anlage nur einmal anlegen, auch wenn sie mehrere Wohneinheiten versorgt.",
+            "sensors": "Es zählt der kälteste Wert. Leer lassen, um die Messwerte der Geräte selbst zu nehmen.",
+            "rate": "Wie viele Grad die Anlage in einer Stunde schafft. Der Sensor \"Gemessene Aufheizrate\" zeigt später den echten Wert.",
+            "legionella": "Läuft nur, wenn keine versorgte Wohneinheit belegt ist.",
+            "legionella_setpoint": "Muss zur Anlage passen. Verbrühungsgefahr, ein Mischventil ist nötig.",
+            "legionella_min": "Einige Grad unter dem Sollwert, weil der Speicher um den Sollwert schwankt.",
+            "legionella_switch": "Zum Beispiel ein Heizstab. Er ist nur während des Laufs an."
+          }
+        }
+      },
+      "error": {
+        "required": "Wähle mindestens ein Gerät.",
+        "already_used": "Eines dieser Geräte gehört schon zu einer anderen Anlage.",
+        "eco_not_lower": "Die Temperatur bei Leerstand muss niedriger sein als bei Belegung.",
+        "min_above_setpoint": "Die Mindesttemperatur darf nicht über dem Sollwert liegen.",
+        "min_below_comfort": "Die Mindesttemperatur darf nicht unter der Temperatur bei Belegung liegen."
+      },
+      "abort": {
+        "reconfigure_successful": "Die Anlage wurde geändert."
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "lead": {
+        "name": "Vorlauf"
+      },
+      "status": {
+        "name": "Betriebsart",
+        "state": {
+          "disabled": "Automatik aus",
+          "no_window": "Kein Zeitfenster zugeordnet",
+          "unknown_demand": "Buchungsstand unbekannt",
+          "idle": "Abgesenkt",
+          "comfort": "Betrieb",
+          "legionella": "Legionellenlauf"
+        }
+      },
+      "measured_rate": {
+        "name": "Gemessene Aufheizrate"
+      },
+      "last_run": {
+        "name": "Letzter Legionellenlauf"
+      }
+    },
+    "switch": {
+      "automatic": {
+        "name": "Automatik"
+      }
+    }
+  },
+  "issues": {
+    "device_failed": {
+      "title": "{plant}: Gerät übernimmt den Sollwert nicht",
+      "description": "{entity} ist nicht erreichbar oder zeigt nach mehreren Versuchen einen anderen Wert. Prüfe das Gerät und den erlaubten Temperaturbereich, bevor Gäste anreisen."
+    },
+    "legionella_incomplete": {
+      "title": "{plant}: Legionellenlauf nicht beendet",
+      "description": "Bis zur Anreise wurde die Mindesttemperatur nicht lange genug gehalten. Die Anlage steht wieder auf normaler Temperatur. Prüfe Aufheizrate, Fühler und Höchsttemperatur des Geräts. Der Hinweis verschwindet nach dem nächsten vollständigen Lauf."
+    }
+  }
+}

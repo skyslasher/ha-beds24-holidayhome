@@ -1,0 +1,7 @@
+pytest-homeassistant-custom-component==0.13.375
+Pillow
+pyftpdlib
+pyopenssl
+segno>=1.6.6
+# Muss zu homeassistant/package_constraints.txt der getesteten Version passen.
+habluetooth==7.1.2

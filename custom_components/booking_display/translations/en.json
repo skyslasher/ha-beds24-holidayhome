@@ -1,0 +1,99 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up booking display",
+        "description": "Next, add one interface per unit."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Booking display is already set up."
+    }
+  },
+  "config_subentries": {
+    "interface": {
+      "initiate_flow": {
+        "user": "Add interface",
+        "reconfigure": "Change interface"
+      },
+      "entry_type": "Interface",
+      "step": {
+        "user": {
+          "title": "Add interface",
+          "data": {
+            "name": "Name",
+            "unit": "Unit",
+            "users": "Display users",
+            "language_key": "Language key",
+            "default_language": "Default language",
+            "fallback_language": "Fallback language",
+            "lead": "Switch language before arrival",
+            "owner_key": "Owner mode key",
+            "owner_values": "Accepted values"
+          },
+          "data_description": {
+            "users": "The language of these users is changed on every device they are signed in to. Only pick users that exist for displays, not your own.",
+            "language_key": "Key from the calendar, for example lang. Leave empty to always use the default language.",
+            "default_language": "Used without a booking and when the booking names no language.",
+            "fallback_language": "Used when Home Assistant does not know the language of the booking.",
+            "lead": "Only takes effect once the previous guest has left.",
+            "owner_key": "Key from the calendar, for example eigentuemer. Leave empty if you do not need owner mode.",
+            "owner_values": "Leave empty to accept any value except 0, nein, no, false, off and aus."
+          }
+        },
+        "reconfigure": {
+          "title": "Change interface",
+          "data": {
+            "name": "Name",
+            "unit": "Unit",
+            "users": "Display users",
+            "language_key": "Language key",
+            "default_language": "Default language",
+            "fallback_language": "Fallback language",
+            "lead": "Switch language before arrival",
+            "owner_key": "Owner mode key",
+            "owner_values": "Accepted values"
+          },
+          "data_description": {
+            "users": "The language of these users is changed on every device they are signed in to. Only pick users that exist for displays, not your own.",
+            "language_key": "Key from the calendar, for example lang. Leave empty to always use the default language.",
+            "default_language": "Used without a booking and when the booking names no language.",
+            "fallback_language": "Used when Home Assistant does not know the language of the booking.",
+            "lead": "Only takes effect once the previous guest has left.",
+            "owner_key": "Key from the calendar, for example eigentuemer. Leave empty if you do not need owner mode.",
+            "owner_values": "Leave empty to accept any value except 0, nein, no, false, off and aus."
+          }
+        }
+      },
+      "error": {
+        "user_taken": "A selected user already belongs to another interface."
+      },
+      "abort": {
+        "reconfigure_successful": "The interface was changed.",
+        "no_units": "Add a unit in the booking control first."
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "language": {
+        "name": "Language"
+      }
+    },
+    "binary_sensor": {
+      "owner_mode": {
+        "name": "Owner mode"
+      }
+    }
+  },
+  "issues": {
+    "unit_missing": {
+      "title": "Unit for {interface} is missing",
+      "description": "The unit of the interface {interface} was deleted. Pick another one in the interface or delete it."
+    },
+    "profile_not_writable": {
+      "title": "Language cannot be changed",
+      "description": "Home Assistant refused the change to the user profile, probably after an update. The sensors keep working. See the log for details."
+    }
+  }
+}

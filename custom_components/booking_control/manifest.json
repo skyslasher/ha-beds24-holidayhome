@@ -1,0 +1,14 @@
+{
+  "domain": "booking_control",
+  "name": "Buchungssteuerung",
+  "codeowners": ["@skyslasher"],
+  "config_flow": true,
+  "dependencies": ["beds24_calendar"],
+  "documentation": "https://github.com/skyslasher/ha-beds24-holidayhome/blob/main/docs/buchungssteuerung.md",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/skyslasher/ha-beds24-holidayhome/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.2.0"
+}
