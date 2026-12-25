@@ -21,7 +21,7 @@ Getestet mit Home Assistant 2026.2.3, 2026.10.4 und 2026.12.3 gegen ein nachgeba
 5. Lege dort über **Kalender hinzufügen** deine Kalender an.
 6. Füge die Integration **Buchungssteuerung** hinzu. Lege zuerst Wohneinheiten an, danach Zeitfenster.
 
-Beide Integrationen lesen von sich aus nur aus Beds24 und schalten nichts. Andere Module können über `beds24_calendar.api.async_set_info_code` einen Info-Code schreiben.
+Beide Integrationen lesen von sich aus nur aus Beds24 und schalten nichts. Andere Module können über `beds24_calendar.api.async_set_info_codes` Info-Codes schreiben.
 
 ## Felder und Info-Codes wählen
 

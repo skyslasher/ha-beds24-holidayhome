@@ -19,6 +19,7 @@ _LOGGER = logging.getLogger(__name__)
 
 TIMEOUT = aiohttp.ClientTimeout(total=30)
 MAX_PAGES = 100
+TOKEN_MIN_AGE = timedelta(minutes=15)
 
 
 class Beds24Error(Exception):
@@ -27,6 +28,10 @@ class Beds24Error(Exception):
 
 class Beds24AuthError(Beds24Error):
     """Die Zugangsdaten sind ungültig oder haben zu wenig Rechte."""
+
+
+class Beds24Refused(Beds24AuthError):
+    """HTTP 403 beim Holen des Tokens: gesperrt oder ungültig, nicht erkennbar."""
 
 
 class Beds24Client:
@@ -44,6 +49,7 @@ class Beds24Client:
         self._long_life_token = long_life_token
         self._token: str | None = long_life_token
         self._token_expires: datetime | None = None
+        self._token_fetched: datetime | None = None
         self.credits_remaining: int | None = None
 
     async def exchange_invite_code(self, code: str) -> str:
@@ -88,20 +94,41 @@ class Beds24Client:
         """
         return await self._get_all("/bookings", {**params, "includeInfoItems": "true"})
 
-    async def save_info_item(self, booking_id: str, item: dict[str, Any]) -> None:
-        """Legt einen Info-Code an oder ändert ihn, wenn `item` eine ID hat."""
-        payload = [{"id": int(booking_id), "infoItems": [item]}]
+    async def save_info_items(self, items: dict[str, dict[str, Any]]) -> dict[str, str]:
+        """Schreibt je Buchung einen Info-Code, alle in einer Anfrage.
+
+        Mit ID wird ein Eintrag geändert, sonst angelegt. Liefert die von Beds24
+        abgelehnten Buchungen mit Grund.
+        """
+        payload = [
+            {"id": int(booking_id), "infoItems": [item]}
+            for booking_id, item in items.items()
+        ]
         body = await self._authorized("/bookings", method="post", json=payload)
-        result = body[0] if isinstance(body, list) and body else body
-        # Der Text ist geheim und darf nicht mit der Meldung ins Protokoll.
-        reason = _messages(result).replace(str(item["text"]), "...")
-        if not isinstance(result, dict) or result.get("success") is not True:
-            raise Beds24Error(
-                "Beds24 hat den Info-Code nicht gespeichert"
-                + (f" ({reason})" if reason else "")
-            )
-        if reason:
-            _LOGGER.warning("Hinweis von Beds24 zu Buchung %s: %s", booking_id, reason)
+        if isinstance(body, dict):
+            body = [body]
+        if not isinstance(body, list) or not body:
+            raise Beds24Error("Unerwartete Antwort beim Schreiben")
+        if len(body) != len(items):
+            # Nicht zuzuordnen. Ob alles ankam, zeigt der nächste Abruf.
+            reasons = "; ".join(filter(None, map(_messages, body)))
+            if not any(_succeeded(result) for result in body):
+                raise Beds24Error(reasons or "Beds24 hat nichts gespeichert")
+            _LOGGER.warning("Unvollständige Antwort von Beds24 beim Schreiben")
+            return {}
+        rejected = {}
+        for (booking_id, item), result in zip(items.items(), body, strict=True):
+            # Der Text ist geheim und darf nicht mit der Meldung ins Protokoll.
+            reason = _messages(result).replace(str(item["text"]), "...")
+            if not _succeeded(result):
+                rejected[booking_id] = "Beds24 hat den Info-Code nicht gespeichert" + (
+                    f" ({reason})" if reason else ""
+                )
+            elif reason:
+                _LOGGER.warning(
+                    "Hinweis von Beds24 zu Buchung %s: %s", booking_id, reason
+                )
+        return rejected
 
     async def _get_all(self, path: str, params: dict[str, str]) -> list[dict[str, Any]]:
         items: list[dict[str, Any]] = []
@@ -126,7 +153,12 @@ class Beds24Client:
                 path, headers={"token": await self._get_token()}, **kwargs
             )
         except Beds24AuthError:
-            if self._long_life_token:
+            # Lehnt Beds24 einen frischen Token ab, liegt es nicht an ihm. Jeder
+            # neue kostet Abfragen und kann den Zugang zusätzlich sperren.
+            if self._long_life_token or (
+                self._token_fetched
+                and dt_util.utcnow() - self._token_fetched < TOKEN_MIN_AGE
+            ):
                 raise
         # Der Zugriffstoken kann vorzeitig ungültig werden: einmal neu holen.
         self._token = None
@@ -159,7 +191,8 @@ class Beds24Client:
             raise Beds24AuthError("Antwort ohne Token")
         self._token = token
         lifetime = max(int(body.get("expiresIn") or 3600) - 300, 60)
-        self._token_expires = dt_util.utcnow() + timedelta(seconds=lifetime)
+        self._token_fetched = dt_util.utcnow()
+        self._token_expires = self._token_fetched + timedelta(seconds=lifetime)
 
     async def _send(
         self,
@@ -182,12 +215,15 @@ class Beds24Client:
             ) as response:
                 self._read_credits(response)
                 status = response.status
-                if status in (401, 403) or (auth_request and status == 400):
-                    raise Beds24AuthError(f"{path}: HTTP {status}")
                 if status == 429:
                     raise Beds24Error("Das Abfragelimit von Beds24 ist erreicht")
                 if status >= 400:
-                    raise Beds24Error(f"{path}: HTTP {status}")
+                    text = f"{path}: HTTP {status}{await _error_text(response)}"
+                    if status == 403 and auth_request:
+                        raise Beds24Refused(text)
+                    if status in (401, 403) or (auth_request and status == 400):
+                        raise Beds24AuthError(text)
+                    raise Beds24Error(text)
                 return await response.json(content_type=None)
         except (aiohttp.ClientError, TimeoutError, ValueError) as err:
             raise Beds24Error(f"{path}: {type(err).__name__}") from err
@@ -200,6 +236,10 @@ class Beds24Client:
             except (KeyError, ValueError):
                 continue
             return
+
+
+def _succeeded(result: Any) -> bool:
+    return isinstance(result, dict) and result.get("success") is True
 
 
 def _messages(result: Any) -> str:
@@ -216,6 +256,16 @@ def _messages(result: Any) -> str:
             else:
                 found.append(str(entry))
     return "; ".join(text for text in found if text)[:300]
+
+
+async def _error_text(response: aiohttp.ClientResponse) -> str:
+    """Die Begründung von Beds24 zu einem Fehlercode."""
+    try:
+        body = await response.json(content_type=None)
+    except (aiohttp.ClientError, TimeoutError, ValueError):
+        return ""
+    error = body.get("error") if isinstance(body, dict) else None
+    return f" ({str(error)[:200]})" if error else ""
 
 
 def _checked(path: str, body: Any) -> dict[str, Any]:

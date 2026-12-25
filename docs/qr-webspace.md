@@ -6,7 +6,7 @@ Getestet mit Home Assistant 2026.10.4 und 2026.12.3 gegen echte FTP-Server (pyft
 
 ## Voraussetzungen
 
-- `beds24_calendar` ab 0.3.1 und `booking_access` ab 0.4.0. Beide sind in diesem Repository enthalten.
+- `beds24_calendar` ab 0.3.3 und `booking_access` ab 0.4.0. Beide sind in diesem Repository enthalten.
 - Der Türzugang läuft im echten Betrieb und zeigt QR-Codes als vorhanden.
 - Ein eigener Ordner auf dem Webspace, der über das Web erreichbar ist, möglichst mit https.
 

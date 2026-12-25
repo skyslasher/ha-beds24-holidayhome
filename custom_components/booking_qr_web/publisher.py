@@ -23,10 +23,9 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from custom_components.beds24_calendar.api import (
-    InfoCodeError,
     async_get_info_code,
     async_refresh,
-    async_set_info_code,
+    async_set_info_codes,
 )
 from custom_components.booking_access import api as access_api
 from custom_components.booking_control.api import async_get_stays
@@ -294,9 +293,7 @@ class Publisher:
                 continue
             state = async_get_info_code(self.hass, booking_id, written[0])
             # Ältere Versionen haben den Zeitpunkt nicht gespeichert.
-            if state is None or state.read_at.timestamp() < record.get(
-                "written_at", 0
-            ):
+            if state is None or state.read_at.timestamp() < record.get("written_at", 0):
                 continue
             if state.text == written[1]:
                 record["confirmed"] = True
@@ -310,39 +307,37 @@ class Publisher:
             self._result(
                 record["fail"],
                 INFO,
-                InfoCodeError(
-                    "Beds24 hat den Info-Code angenommen, "
-                    f"danach steht dort aber {found}"
-                ),
+                f"Beds24 hat den Info-Code angenommen, danach steht dort aber {found}",
                 booking_id,
             )
 
     async def _write_info_codes(self, force: bool) -> bool:
         """Schreibt fehlende Info-Codes. Liefert, ob Beds24 etwas angenommen hat."""
-        accepted = False
-        for booking_id, record in self.files.items():
-            if self._stopped:
-                break
-            wanted = self._wanted_info(record)
-            if (
-                not record["online"]
-                or record["written"] == wanted
-                or not self._due(record["fail"].get(INFO), force)
-            ):
-                continue
-            try:
-                await async_set_info_code(
-                    self.hass, booking_id, *wanted, may_replace=_may_replace
-                )
-            except InfoCodeError as err:
-                self._result(record["fail"], INFO, err, booking_id)
+        due = {
+            booking_id: record
+            for booking_id, record in self.files.items()
+            if record["online"]
+            and record["written"] != self._wanted_info(record)
+            and self._due(record["fail"].get(INFO), force)
+        }
+        if not due or self._stopped:
+            return False
+        errors = await async_set_info_codes(
+            self.hass,
+            {number: self._wanted_info(record)[1] for number, record in due.items()},
+            self.entry.options[CONF_INFO_CODE],
+            _may_replace,
+        )
+        now = dt_util.utcnow().timestamp()
+        for booking_id, record in due.items():
+            if reason := errors.get(booking_id):
+                self._result(record["fail"], INFO, reason, booking_id)
                 continue
             # Ein früherer Fehler gilt erst als behoben, wenn der Eintrag da ist.
-            record["written"] = wanted
-            record["written_at"] = dt_util.utcnow().timestamp()
+            record["written"] = self._wanted_info(record)
+            record["written_at"] = now
             record.pop("confirmed", None)
-            accepted = True
-        return accepted
+        return len(errors) < len(due)
 
     async def _delete_trash(self, *, force: bool) -> None:
         items = [
@@ -375,7 +370,7 @@ class Publisher:
         self,
         fails: Record,
         step: str,
-        error: WebspaceError | InfoCodeError | None,
+        error: WebspaceError | str | None,
         booking_id: str,
     ) -> None:
         if error is None:

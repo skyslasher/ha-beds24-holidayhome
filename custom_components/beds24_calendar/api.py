@@ -22,21 +22,16 @@ if TYPE_CHECKING:
 __all__ = [
     "SIGNAL_UPDATED",
     "Booking",
-    "InfoCodeError",
     "InfoCodeState",
     "async_get_bookings",
     "async_get_fields",
     "async_get_info_code",
     "async_refresh",
-    "async_set_info_code",
+    "async_set_info_codes",
 ]
 
 # Dispatcher-Signal ohne Argumente: Der Buchungsstand wurde neu geladen.
 SIGNAL_UPDATED = f"{DOMAIN}_updated"
-
-
-class InfoCodeError(Exception):
-    """Ein Info-Code ließ sich nicht schreiben; der Text nennt den Grund."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,25 +67,27 @@ def async_get_fields(hass: HomeAssistant, entity_id: str) -> dict[str, list[str]
     return calendar.fields if calendar else {}
 
 
-async def async_set_info_code(
+async def async_set_info_codes(
     hass: HomeAssistant,
-    booking_id: str,
+    texts: dict[str, str],
     code: str,
-    text: str,
     may_replace: Callable[[str], bool],
-) -> None:
-    """Schreibt einen Info-Code in eine Buchung bei Beds24.
+) -> dict[str, str]:
+    """Schreibt einen Info-Code in Buchungen bei Beds24: {Buchung: Text}.
 
     Steht dort schon ein anderer Text, entscheidet `may_replace`, ob er ersetzt
-    werden darf. Wirft InfoCodeError. Der Beds24-Zugang braucht Schreibrechte.
+    werden darf. Liefert {Buchung: Grund} für alles, was nicht gelang. Der
+    Beds24-Zugang braucht Schreibrechte.
     """
+    errors = dict.fromkeys(texts, "Kein geladenes Beds24-Konto kennt die Buchung")
     for entry in hass.config_entries.async_loaded_entries(DOMAIN):
-        if booking_id in entry.runtime_data.data:
-            await entry.runtime_data.async_set_info_code(
-                booking_id, code, text, may_replace
-            )
-            return
-    raise InfoCodeError("Kein geladenes Beds24-Konto kennt die Buchung")
+        coordinator = entry.runtime_data
+        own = {number: texts[number] for number in errors if number in coordinator.data}
+        if own:
+            for number in own:
+                del errors[number]
+            errors |= await coordinator.async_set_info_codes(own, code, may_replace)
+    return errors
 
 
 @callback

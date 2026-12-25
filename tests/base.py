@@ -58,6 +58,7 @@ class FakeBeds24:
         self.lose_reply = False
         # Beds24 bestätigt, speichert aber nicht.
         self.ignore_writes = False
+        self.refuse_posts = None
         self.post_result = {"success": True}
         self.next_info_id = 1000
 
@@ -124,6 +125,10 @@ class FakeBeds24:
         assert url.path == "/v2/bookings"
         if "all:bookings" not in self.scopes and "write:bookings" not in self.scopes:
             return AiohttpClientMockResponse(method, url, status=403)
+        if self.refuse_posts:
+            return AiohttpClientMockResponse(
+                method, url, status=403, json={"error": self.refuse_posts}
+            )
         self.writes.extend(data)
         for item in () if self.ignore_writes else data:
             infos = self.bookings[item["id"]].setdefault("infoItems", [])

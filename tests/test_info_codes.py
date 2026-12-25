@@ -3,7 +3,17 @@
 from base import beds24_entry, booking, calendar_subentry, setup
 import pytest
 
-from custom_components.beds24_calendar.api import InfoCodeError, async_set_info_code
+from custom_components.beds24_calendar.api import async_set_info_codes
+
+
+class InfoCodeError(Exception):
+    """Der gemeldete Grund, damit pytest.raises ihn prüfen kann."""
+
+
+async def set_code(hass, number, code, text, may_replace):
+    errors = await async_set_info_codes(hass, {number: text}, code, may_replace)
+    if errors:
+        raise InfoCodeError(errors[number])
 
 
 @pytest.fixture(autouse=True)
@@ -17,7 +27,7 @@ async def write(hass, beds24):
     await setup(hass, beds24_entry(calendar_subentry("EG", ["10"])))
 
     async def _write(text, code="QR", number="1", replace=False):
-        await async_set_info_code(hass, number, code, text, lambda old: replace)
+        await set_code(hass, number, code, text, lambda old: replace)
 
     return _write
 
@@ -87,10 +97,10 @@ async def test_reason_from_beds24_without_secret(beds24, write, caplog):
 async def test_missing_scope_is_asked_once(beds24, write):
     beds24.scopes = ["read:bookings", "read:properties"]
     with pytest.raises(InfoCodeError, match="Vorhanden: read:bookings, read:prop"):
-        await write("a")
+        await write("https://a/1.png")
     requests = len(beds24.requests)
     with pytest.raises(InfoCodeError, match="Schreibrecht"):
-        await write("a")
+        await write("https://a/1.png")
     assert len(beds24.requests) == requests
 
 
@@ -118,4 +128,54 @@ async def test_long_life_token_is_read_only(hass, beds24):
     object.__setattr__(entry, "data", {"long_life_token": "lang", "webhook_id": "hook"})
     await setup(hass, entry)
     with pytest.raises(InfoCodeError, match="können nur lesen"):
-        await async_set_info_code(hass, "1", "QR", "a", lambda old: False)
+        await set_code(hass, "1", "QR", "a", lambda old: False)
+
+
+async def test_many_bookings_need_few_requests(hass, beds24, write):
+    beds24.set(*(booking(n, "2027-01-05", "2027-01-08") for n in range(1, 31)))
+    await hass.config_entries.async_reload("beds24")
+    before = len(beds24.requests)
+    texts = {str(n): f"url{n}" for n in range(1, 31)}
+    assert await async_set_info_codes(hass, texts, "QR", lambda old: False) == {}
+    assert all(beds24.info(n, "QR") == [f"url{n}"] for n in range(1, 31))
+    # Einmal lesen, einmal schreiben.
+    assert len(beds24.requests) - before == 2
+
+
+async def test_fresh_token_is_not_renewed(hass, beds24, write, freezer):
+    def tokens():
+        return sum(u.path == "/v2/authentication/token" for u in beds24.requests)
+
+    beds24.refuse_posts = "Usage limit exceeded in last 5 minutes"
+    before = tokens()
+    with pytest.raises(InfoCodeError, match="HTTP 403 .Usage limit exceeded"):
+        await write("https://a/1.png")
+    assert tokens() == before
+    # Ein älterer Token kann ungültig geworden sein.
+    freezer.tick(3600)
+    with pytest.raises(InfoCodeError):
+        await write("https://a/1.png")
+    assert tokens() == before + 1
+    # Eine Sperre ist kein fehlendes Recht: Danach geht es ohne Neuladen weiter.
+    beds24.refuse_posts = None
+    await write("https://a/1.png")
+    assert beds24.info(1, "QR") == ["https://a/1.png"]
+
+
+async def test_refused_token_does_not_stop_polling(hass, beds24, write, freezer):
+    coordinator = hass.config_entries.async_get_entry("beds24").runtime_data
+    freezer.tick(90000)
+    beds24.fail = 403
+    for _ in range(11):
+        await coordinator.async_refresh()
+    assert not coordinator.last_update_success
+    assert hass.config_entries.flow.async_progress() == []
+    beds24.fail = None
+    await coordinator.async_refresh()
+    assert coordinator.last_update_success
+    freezer.tick(90000)
+    beds24.fail = 403
+    for _ in range(12):
+        await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert len(hass.config_entries.flow.async_progress()) == 1
