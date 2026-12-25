@@ -16,8 +16,8 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .api import SIGNAL_UPDATED, InfoCodeError
-from .client import Beds24AuthError, Beds24Client, Beds24Error
+from .api import SIGNAL_UPDATED, InfoCodeState
+from .client import Beds24AuthError, Beds24Client, Beds24Error, Beds24Refused
 from .const import (
     API_DAYS_BACK,
     CONF_DAYS_BACK,
@@ -34,6 +34,8 @@ _LOGGER = logging.getLogger(__name__)
 PROPERTY_INTERVAL = timedelta(hours=24)
 # Höchstens so viele verschwundene Buchungen je Abruf einzeln nachprüfen.
 MAX_CHECKS = 10
+# So viele abgelehnte Tokenabrufe in Folge gelten noch als vorübergehend.
+MAX_REFUSED = 12
 
 type Beds24ConfigEntry = ConfigEntry[Beds24Coordinator]
 type Bookings = dict[str, dict[str, Any]]
@@ -60,6 +62,10 @@ class Beds24Coordinator(DataUpdateCoordinator[Bookings]):
         self.properties: dict[str, dict[str, Any]] = {}
         self.last_sync: datetime | None = None
         self._properties_loaded: datetime | None = None
+        self._refused = 0
+        self._write_denied: str | None = None
+        # Beginn des letzten erfolgreichen Abrufs seit dem Start.
+        self._read_at: datetime | None = None
         # private: Datei ist nur für den Benutzer von Home Assistant lesbar.
         self._store: Store[dict[str, Any]] = Store(
             hass, 1, f"{DOMAIN}.{entry.entry_id}", private=True
@@ -82,51 +88,101 @@ class Beds24Coordinator(DataUpdateCoordinator[Bookings]):
         await self.async_refresh()
         return self.last_update_success
 
-    async def async_set_info_code(
-        self, booking_id: str, code: str, text: str, may_replace: Callable[[str], bool]
-    ) -> None:
-        """Schreibt einen Info-Code; wirft InfoCodeError.
+    async def async_set_info_codes(
+        self, texts: dict[str, str], code: str, may_replace: Callable[[str], bool]
+    ) -> dict[str, str]:
+        """Schreibt einen Info-Code in mehrere Buchungen, liefert Fehler je Buchung.
 
         Der Stand wird vorher frisch gelesen. So entsteht auch dann kein zweiter
-        Eintrag, wenn die Antwort auf den letzten Versuch verloren ging.
+        Eintrag, wenn die Antwort auf den letzten Versuch verloren ging. Für alle
+        Buchungen zusammen genügen zwei Anfragen, denn Beds24 begrenzt ihre Zahl.
         """
-        try:
-            current = _by_id(await self.client.bookings(id=booking_id))
-            if booking_id not in current:
-                raise InfoCodeError("Beds24 findet die Buchung nicht")
-            item: dict[str, Any] = {"code": code, "text": text}
-            if existing := latest_info_item(current[booking_id], code):
-                if (existing.get("text") or "").strip() == text:
-                    return
-                if not may_replace((existing.get("text") or "").strip()):
-                    raise InfoCodeError(
+        if self._write_denied:
+            return dict.fromkeys(texts, self._write_denied)
+        await self.async_refresh()
+        if not self.last_update_success:
+            return dict.fromkeys(texts, f"Abruf gescheitert, {self.last_exception}")
+        errors: dict[str, str] = {}
+        items: dict[str, dict[str, Any]] = {}
+        for booking_id, text in texts.items():
+            if (raw := self.data.get(booking_id)) is None:
+                errors[booking_id] = "Beds24 findet die Buchung nicht"
+                continue
+            items[booking_id] = {"code": code, "text": text}
+            if existing := latest_info_item(raw, code):
+                found = (existing.get("text") or "").strip()
+                if found == text:
+                    del items[booking_id]
+                elif may_replace(found):
+                    items[booking_id]["id"] = existing["id"]
+                else:
+                    del items[booking_id]
+                    errors[booking_id] = (
                         f"Der Info-Code {code} enthält schon einen anderen Text"
                     )
-                item["id"] = existing["id"]
-            await self.client.save_info_item(booking_id, item)
+        if not items:
+            return errors
+        try:
+            return errors | await self.client.save_info_items(items)
+        except Beds24Refused as err:
+            reason = str(err)
+        except Beds24AuthError as err:
+            # Rechte eines Zugangs ändern sich nie. Weitere Versuche kosten nur
+            # Abfragen, bis unter "Neu konfigurieren" ein neuer eingetragen ist.
+            self._write_denied = await self._missing_write_scope()
+            reason = self._write_denied or str(err)
         except Beds24Error as err:
-            if await self._lacks_write_scope():
-                raise InfoCodeError(
-                    "Dem Beds24-Zugang fehlt das Schreibrecht für Buchungen"
-                ) from err
-            raise InfoCodeError(str(err)) from err
+            reason = str(err)
+        # Eine Begründung von Beds24 könnte den geheimen Text wiederholen.
+        for item in items.values():
+            reason = reason.replace(item["text"], "...")
+        return errors | dict.fromkeys(items, reason)
 
-    async def _lacks_write_scope(self) -> bool:
+    def info_code(self, booking_id: str, code: str) -> InfoCodeState | None:
+        """Der Info-Code nach dem letzten Abruf; None heißt unbekannt."""
+        if self._read_at is None or (raw := self.data.get(booking_id)) is None:
+            return None
+        item = latest_info_item(raw, code)
+        text = (item.get("text") or "").strip() if item else ""
+        return InfoCodeState(text, self._read_at)
+
+    async def _missing_write_scope(self) -> str | None:
+        """Erklärung, falls der Zugang nicht schreiben darf."""
+        if self.client.read_only:
+            return (
+                "Langlebige Token von Beds24 können nur lesen. "
+                "Nötig ist ein Invite-Code mit Schreibrecht für Buchungen"
+            )
         try:
             scopes = (await self.client.token_details()).get("scopes")
         except Beds24Error:
-            return False
-        return bool(scopes) and not {"write:bookings", "all:bookings"} & set(scopes)
+            return None
+        if not scopes or {"write:bookings", "all:bookings"} & set(scopes):
+            return None
+        return (
+            "Dem Beds24-Zugang fehlt das Schreibrecht für Buchungen. "
+            f"Vorhanden: {', '.join(sorted(map(str, scopes)))}"
+        )
 
     async def _async_update_data(self) -> Bookings:
+        started = dt_util.utcnow()
         try:
             await self._update_properties()
             bookings = await self._fetch_bookings()
+        except Beds24Refused as err:
+            # Kann eine vorübergehende Sperre sein. Eine Anmeldung zu verlangen
+            # hielte den regelmäßigen Abruf an.
+            self._refused += 1
+            if self._refused >= MAX_REFUSED:
+                raise ConfigEntryAuthFailed(str(err)) from err
+            raise UpdateFailed(str(err)) from err
         except Beds24AuthError as err:
             raise ConfigEntryAuthFailed(str(err)) from err
         except Beds24Error as err:
             raise UpdateFailed(str(err)) from err
         self.last_sync = dt_util.utcnow()
+        self._read_at = started
+        self._refused = 0
         await self._store.async_save(
             {
                 "bookings": bookings,

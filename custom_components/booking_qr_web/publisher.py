@@ -22,7 +22,11 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from custom_components.beds24_calendar.api import InfoCodeError, async_set_info_code
+from custom_components.beds24_calendar.api import (
+    async_get_info_code,
+    async_refresh,
+    async_set_info_codes,
+)
 from custom_components.booking_access import api as access_api
 from custom_components.booking_control.api import async_get_stays
 
@@ -75,6 +79,8 @@ class Publisher:
         )
         self._lock = asyncio.Lock()
         self._stopped = False
+        # Fehlversuche des laufenden Abgleichs, gesammelt für das Protokoll.
+        self._failed: list[Problem] = []
         self._debouncer: Debouncer[Any] | None = None
 
     # Lebenslauf
@@ -162,12 +168,17 @@ class Publisher:
 
     # Abgleich
 
-    async def async_renew(self) -> None:
-        """Lädt alles neu hoch und prüft alle Info-Codes, ohne Wartezeiten."""
+    async def async_renew(self) -> str | None:
+        """Lädt alles neu hoch und prüft alle Info-Codes, ohne Wartezeiten.
+
+        Liefert eine Beschreibung der verbliebenen Fehler.
+        """
         async with self._lock:
             for record in self.files.values():
                 record["version"] = record["written"] = None
         await self.async_sync(force=True)
+        failures = self.problems(all_attempts=True)
+        return self._notifier.text(failures) if failures else None
 
     async def async_sync(self, *, force: bool = False) -> None:
         """Ein Abgleich. Ohne Änderungen und fällige Fehler geschieht nichts."""
@@ -178,8 +189,14 @@ class Publisher:
             accesses = access_api.async_get_accesses(self.hass)
             self._update_files(accesses)
             await self._upload(accesses or {}, force)
-            await self._write_info_codes(force)
+            self._confirm_info_codes()
+            if await self._write_info_codes(force):
+                await async_refresh(self.hass)
+                self._confirm_info_codes()
             await self._delete_trash(force=force)
+            if self._failed:
+                _LOGGER.warning("%s", self._notifier.text(self._failed))
+                self._failed = []
             problems = self.problems()
             await self._notifier.async_notify(problems)
             self._report(problems)
@@ -262,28 +279,65 @@ class Publisher:
                 record["version"] = version
                 record["online"] = True
 
-    async def _write_info_codes(self, force: bool) -> None:
-        code = self.entry.options[CONF_INFO_CODE]
+    def _wanted_info(self, record: Record) -> list[str]:
+        options = self.entry.options
+        return [options[CONF_INFO_CODE], options[CONF_URL_PREFIX] + record["name"]]
+
+    def _confirm_info_codes(self) -> None:
+        """Vergleicht geschriebene Info-Codes mit dem, was Beds24 liefert.
+
+        Eine Erfolgsmeldung von Beds24 allein genügt nicht als Beleg.
+        """
         for booking_id, record in self.files.items():
-            if self._stopped:
-                return
-            wanted = [code, self.entry.options[CONF_URL_PREFIX] + record["name"]]
-            if (
-                not record["online"]
-                or record["written"] == wanted
-                or not self._due(record["fail"].get(INFO), force)
-            ):
+            if (written := record["written"]) is None:
                 continue
-            error: InfoCodeError | None = None
-            try:
-                await async_set_info_code(
-                    self.hass, booking_id, *wanted, may_replace=_may_replace
-                )
-            except InfoCodeError as err:
-                error = err
-            else:
-                record["written"] = wanted
-            self._result(record["fail"], INFO, error, booking_id)
+            state = async_get_info_code(self.hass, booking_id, written[0])
+            # Ältere Versionen haben den Zeitpunkt nicht gespeichert.
+            if state is None or state.read_at.timestamp() < record.get("written_at", 0):
+                continue
+            if state.text == written[1]:
+                record["confirmed"] = True
+                self._result(record["fail"], INFO, None, booking_id)
+                continue
+            record["written"] = None
+            if record.pop("confirmed", False):
+                # Stand schon einmal dort, also von Hand entfernt: neu schreiben.
+                continue
+            found = "ein anderer Text" if state.text else "nichts"
+            self._result(
+                record["fail"],
+                INFO,
+                f"Beds24 hat den Info-Code angenommen, danach steht dort aber {found}",
+                booking_id,
+            )
+
+    async def _write_info_codes(self, force: bool) -> bool:
+        """Schreibt fehlende Info-Codes. Liefert, ob Beds24 etwas angenommen hat."""
+        due = {
+            booking_id: record
+            for booking_id, record in self.files.items()
+            if record["online"]
+            and record["written"] != self._wanted_info(record)
+            and self._due(record["fail"].get(INFO), force)
+        }
+        if not due or self._stopped:
+            return False
+        errors = await async_set_info_codes(
+            self.hass,
+            {number: self._wanted_info(record)[1] for number, record in due.items()},
+            self.entry.options[CONF_INFO_CODE],
+            _may_replace,
+        )
+        now = dt_util.utcnow().timestamp()
+        for booking_id, record in due.items():
+            if reason := errors.get(booking_id):
+                self._result(record["fail"], INFO, reason, booking_id)
+                continue
+            # Ein früherer Fehler gilt erst als behoben, wenn der Eintrag da ist.
+            record["written"] = self._wanted_info(record)
+            record["written_at"] = now
+            record.pop("confirmed", None)
+        return len(errors) < len(due)
 
     async def _delete_trash(self, *, force: bool) -> None:
         items = [
@@ -316,7 +370,7 @@ class Publisher:
         self,
         fails: Record,
         step: str,
-        error: WebspaceError | InfoCodeError | None,
+        error: WebspaceError | str | None,
         booking_id: str,
     ) -> None:
         if error is None:
@@ -324,8 +378,6 @@ class Publisher:
             return
         now = dt_util.utcnow()
         old = fails.get(step)
-        if old is None:
-            _LOGGER.warning("Buchung %s, %s: %s", booking_id, step, error)
         wait = timedelta(minutes=self.entry.options[CONF_RETRY_MINUTES])
         fails[step] = {
             "since": old["since"] if old else now.timestamp(),
@@ -333,8 +385,9 @@ class Publisher:
             "next": (now + wait).timestamp(),
             "error": str(error),
         }
+        self._failed.append(Problem(step, booking_id, str(error), fails[step]["since"]))
 
-    def problems(self) -> list[Problem]:
+    def problems(self, *, all_attempts: bool = False) -> list[Problem]:
         """Fehler, die alle eingestellten Wiederholungen überstanden haben."""
         found: list[tuple[str, str, Record]] = [
             (step, booking_id, fail)
@@ -349,7 +402,7 @@ class Publisher:
         return [
             Problem(step, booking_id, fail["error"], fail["since"])
             for step, booking_id, fail in found
-            if fail["count"] > self.entry.options[CONF_RETRIES]
+            if all_attempts or fail["count"] > self.entry.options[CONF_RETRIES]
         ]
 
     def _report(self, problems: list[Problem]) -> None:

@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Mit Beds24 verbinden",
-        "description": "Erstelle in Beds24 unter Einstellungen > Marktplatz > API einen Invite-Code mit den Leserechten bookings, bookings-personal und properties. Sollen QR-Codes für Gäste bereitgestellt werden, zusätzlich mit dem Schreibrecht bookings. Der Code ist nur einmal verwendbar und 24 Stunden gültig.",
+        "description": "Erstelle in Beds24 unter Einstellungen > Marktplatz > API einen Invite-Code mit den Leserechten bookings, bookings-personal und properties. Sollen QR-Codes für Gäste bereitgestellt werden, zusätzlich mit dem Schreibrecht bookings. Der Code ist nur einmal verwendbar und 24 Stunden gültig. Ein langlebiges Token kann nur lesen und reicht für QR-Codes nicht.",
         "data": {
           "auth_type": "Art des Zugangs",
           "credential": "Invite-Code oder Token"

@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Mit Beds24 verbinden",
-        "description": "Create an invite code in Beds24 under Settings > Marketplace > API with read access to bookings, bookings-personal and properties. To publish QR codes for guests, also include write access to bookings. The code works once and is valid for 24 hours.",
+        "description": "Create an invite code in Beds24 under Settings > Marketplace > API with read access to bookings, bookings-personal and properties. To publish QR codes for guests, also include write access to bookings. The code works once and is valid for 24 hours. A long life token is read-only and not sufficient for QR codes.",
         "data": {
           "auth_type": "Art des Zugangs",
           "credential": "Invite-Code oder Token"

@@ -255,6 +255,8 @@ async def test_info_code_errors(hass, beds24, ftp, pushes, start, move):
     assert "Hochladen" in pushes[1]
     assert "Schreibrecht" in pushes[1]
     beds24.scopes = ["write:bookings"]
+    # Andere Rechte gibt es nur mit neuem Zugang, danach lädt das Konto neu.
+    await hass.config_entries.async_reload("beds24")
     ftp.start()
     await move(12)
     assert len(beds24.info(1, "QR")) == len(beds24.info(2, "QR")) == 1
@@ -519,3 +521,73 @@ def test_translations_match():
         keys(json.loads((folder / f"{lang}.json").read_text())) for lang in ("de", "en")
     )
     assert german == english
+
+
+async def press(hass):
+    await hass.services.async_call(
+        "button",
+        "press",
+        {"entity_id": "button.qr_upload_everything_again"},
+        blocking=True,
+    )
+
+
+def booking_states(hass):
+    return hass.states.get("sensor.qr_published_qr_codes").attributes["bookings"]
+
+
+async def test_accepted_but_not_stored(hass, beds24, pushes, start, move, caplog):
+    beds24.ignore_writes = True
+    await start(guest(1), guest(2))
+    assert "danach steht dort aber nichts" in caplog.text
+    assert booking_states(hass)["1"].startswith("Adresse fehlt noch in Beds24: ")
+    # Trotz der Erfolgsmeldungen zählen die Versuche als Fehler.
+    await move(25)
+    (message,) = pushes
+    assert "Buchung 1, 2." in message
+
+    # Der Knopf nennt den Grund, und er steht erneut im Protokoll.
+    caplog.clear()
+    with pytest.raises(HomeAssistantError, match="danach steht dort aber nichts"):
+        await press(hass)
+    assert "danach steht dort aber nichts" in caplog.text
+    beds24.ignore_writes = False
+    await press(hass)
+    assert len(beds24.info(1, "QR")) == len(beds24.info(2, "QR")) == 1
+    assert booking_states(hass) == {"1": "fertig", "2": "fertig"}
+    assert hass.states.get("binary_sensor.qr_problem").state == "off"
+
+
+async def test_old_failure_is_logged_again(hass, beds24, start, move, caplog):
+    beds24.scopes = ["read:bookings"]
+    await start(guest(1))
+    await hass.config_entries.async_reload("web")
+    caplog.clear()
+    await move(12)
+    assert "Schreibrecht" in caplog.text
+    caplog.clear()
+    with pytest.raises(HomeAssistantError, match="Schreibrecht"):
+        await press(hass)
+    assert "Schreibrecht" in caplog.text
+
+
+async def test_false_success_of_older_version_heals(hass, beds24, start, move):
+    entry = await start(guest(1))
+    beds24.bookings[1]["infoItems"].clear()
+    # So sah der gespeicherte Stand bis 0.1.1 aus.
+    record = entry.runtime_data.files["1"]
+    for key in ("written_at", "confirmed"):
+        record.pop(key)
+    await move(20)
+    assert len(beds24.info(1, "QR")) == 1
+
+
+async def test_removed_info_code_is_restored(beds24, pushes, start, move):
+    await start(guest(1))
+    beds24.bookings[1]["infoItems"].clear()
+    await move(7)
+    assert len(beds24.info(1, "QR")) == 1
+    writes = len(beds24.writes)
+    await move(20)
+    assert len(beds24.writes) == writes
+    assert pushes == []

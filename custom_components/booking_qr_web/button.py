@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from homeassistant.components.button import ButtonEntity
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .entity import QrWebEntity
@@ -26,4 +27,5 @@ class RenewButton(QrWebEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         """Wiederholt auch wartende Fehler sofort."""
-        await self.publisher.async_renew()
+        if failures := await self.publisher.async_renew():
+            raise HomeAssistantError(failures)
