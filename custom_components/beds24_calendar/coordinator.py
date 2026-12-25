@@ -16,7 +16,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .api import SIGNAL_UPDATED, InfoCodeError
+from .api import SIGNAL_UPDATED, InfoCodeError, InfoCodeState
 from .client import Beds24AuthError, Beds24Client, Beds24Error
 from .const import (
     API_DAYS_BACK,
@@ -60,6 +60,8 @@ class Beds24Coordinator(DataUpdateCoordinator[Bookings]):
         self.properties: dict[str, dict[str, Any]] = {}
         self.last_sync: datetime | None = None
         self._properties_loaded: datetime | None = None
+        # Beginn des letzten erfolgreichen Abrufs seit dem Start.
+        self._read_at: datetime | None = None
         # private: Datei ist nur für den Benutzer von Home Assistant lesbar.
         self._store: Store[dict[str, Any]] = Store(
             hass, 1, f"{DOMAIN}.{entry.entry_id}", private=True
@@ -107,9 +109,17 @@ class Beds24Coordinator(DataUpdateCoordinator[Bookings]):
         except Beds24Error as err:
             if await self._lacks_write_scope():
                 raise InfoCodeError(
-                    "Dem Beds24-Zugang fehlt das Schreibrecht für Buchungen"
+                    f"Dem Beds24-Zugang fehlt das Schreibrecht für Buchungen ({err})"
                 ) from err
             raise InfoCodeError(str(err)) from err
+
+    def info_code(self, booking_id: str, code: str) -> InfoCodeState | None:
+        """Der Info-Code nach dem letzten Abruf; None heißt unbekannt."""
+        if self._read_at is None or (raw := self.data.get(booking_id)) is None:
+            return None
+        item = latest_info_item(raw, code)
+        text = (item.get("text") or "").strip() if item else ""
+        return InfoCodeState(text, self._read_at)
 
     async def _lacks_write_scope(self) -> bool:
         try:
@@ -119,6 +129,7 @@ class Beds24Coordinator(DataUpdateCoordinator[Bookings]):
         return bool(scopes) and not {"write:bookings", "all:bookings"} & set(scopes)
 
     async def _async_update_data(self) -> Bookings:
+        started = dt_util.utcnow()
         try:
             await self._update_properties()
             bookings = await self._fetch_bookings()
@@ -127,6 +138,7 @@ class Beds24Coordinator(DataUpdateCoordinator[Bookings]):
         except Beds24Error as err:
             raise UpdateFailed(str(err)) from err
         self.last_sync = dt_util.utcnow()
+        self._read_at = started
         await self._store.async_save(
             {
                 "bookings": bookings,

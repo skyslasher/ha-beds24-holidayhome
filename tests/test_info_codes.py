@@ -69,3 +69,16 @@ async def test_new_credential_keeps_calendars(hass, beds24, write):
     await hass.async_block_till_done()
     assert entry.data == {"refresh_token": "r", "webhook_id": "hook"}
     assert len(entry.subentries) == 1
+
+
+async def test_reason_from_beds24_without_secret(beds24, write, caplog):
+    beds24.ignore_writes = True
+    beds24.post_result = {
+        "success": False,
+        "errors": [{"field": "infoItems", "message": "invalid value geheim"}],
+    }
+    with pytest.raises(InfoCodeError, match=r"infoItems: invalid value \.\.\."):
+        await write("geheim")
+    beds24.post_result = {"success": True, "warnings": [{"message": "ignored geheim"}]}
+    await write("geheim")
+    assert "Hinweis von Beds24 zu Buchung 1: ignored ..." in caplog.text

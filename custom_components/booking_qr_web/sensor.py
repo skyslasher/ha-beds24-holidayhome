@@ -38,12 +38,19 @@ class PublishedSensor(QrWebEntity, SensorEntity):
         """Stand je Buchungsnummer."""
         return {
             "bookings": {
-                booking_id: "fertig"
-                if record["online"] and record["written"]
-                else "Adresse fehlt noch in Beds24"
-                if record["online"]
-                else "noch nicht hochgeladen"
+                booking_id: _state(record)
                 for booking_id, record in sorted(self.publisher.files.items())
             },
             "waiting_for_deletion": len(self.publisher.trash),
         }
+
+
+def _state(record: dict[str, Any]) -> str:
+    """Stand einer Buchung samt Grund des letzten Fehlers."""
+    fail = record["fail"].get("upload") or record["fail"].get("info")
+    reason = f": {fail['error']}" if fail else ""
+    if not record["online"]:
+        return f"noch nicht hochgeladen{reason}"
+    if fail or not record["written"]:
+        return f"Adresse fehlt noch in Beds24{reason}"
+    return "fertig" if record.get("confirmed") else "Adresse wird in Beds24 geprüft"

@@ -6,6 +6,8 @@ Nur was hier steht, dürfen andere Module verwenden.
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime
 from typing import TYPE_CHECKING
 
 from homeassistant.core import HomeAssistant, callback
@@ -21,8 +23,11 @@ __all__ = [
     "SIGNAL_UPDATED",
     "Booking",
     "InfoCodeError",
+    "InfoCodeState",
     "async_get_bookings",
     "async_get_fields",
+    "async_get_info_code",
+    "async_refresh",
     "async_set_info_code",
 ]
 
@@ -32,6 +37,15 @@ SIGNAL_UPDATED = f"{DOMAIN}_updated"
 
 class InfoCodeError(Exception):
     """Ein Info-Code ließ sich nicht schreiben; der Text nennt den Grund."""
+
+
+@dataclass(frozen=True, slots=True)
+class InfoCodeState:
+    """Inhalt eines Info-Codes in Beds24, leer ohne Eintrag."""
+
+    text: str
+    # Änderungen nach diesem Zeitpunkt können noch fehlen.
+    read_at: datetime
 
 
 DATA_CALENDARS: HassKey[dict[str, Beds24Calendar]] = HassKey(f"{DOMAIN}_calendars")
@@ -77,3 +91,20 @@ async def async_set_info_code(
             )
             return
     raise InfoCodeError("Kein geladenes Beds24-Konto kennt die Buchung")
+
+
+@callback
+def async_get_info_code(
+    hass: HomeAssistant, booking_id: str, code: str
+) -> InfoCodeState | None:
+    """Der zuletzt abgerufene Info-Code; None heißt: Stand unbekannt."""
+    for entry in hass.config_entries.async_loaded_entries(DOMAIN):
+        if state := entry.runtime_data.info_code(booking_id, code):
+            return state
+    return None
+
+
+async def async_refresh(hass: HomeAssistant) -> None:
+    """Ruft die Buchungen aller Konten sofort ab. Fehler meldet das Konto selbst."""
+    for entry in hass.config_entries.async_loaded_entries(DOMAIN):
+        await entry.runtime_data.async_refresh()

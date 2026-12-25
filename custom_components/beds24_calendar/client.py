@@ -6,6 +6,7 @@ Geschrieben werden ausschließlich Info-Codes.
 from __future__ import annotations
 
 from datetime import datetime, timedelta
+import logging
 from typing import Any
 
 import aiohttp
@@ -13,6 +14,8 @@ import aiohttp
 from homeassistant.util import dt as dt_util
 
 from .const import BASE_URL
+
+_LOGGER = logging.getLogger(__name__)
 
 TIMEOUT = aiohttp.ClientTimeout(total=30)
 MAX_PAGES = 100
@@ -85,8 +88,15 @@ class Beds24Client:
         payload = [{"id": int(booking_id), "infoItems": [item]}]
         body = await self._authorized("/bookings", method="post", json=payload)
         result = body[0] if isinstance(body, list) and body else body
+        # Der Text ist geheim und darf nicht mit der Meldung ins Protokoll.
+        reason = _messages(result).replace(str(item["text"]), "...")
         if not isinstance(result, dict) or result.get("success") is not True:
-            raise Beds24Error("Beds24 hat den Info-Code nicht gespeichert")
+            raise Beds24Error(
+                "Beds24 hat den Info-Code nicht gespeichert"
+                + (f" ({reason})" if reason else "")
+            )
+        if reason:
+            _LOGGER.warning("Hinweis von Beds24 zu Buchung %s: %s", booking_id, reason)
 
     async def _get_all(self, path: str, params: dict[str, str]) -> list[dict[str, Any]]:
         items: list[dict[str, Any]] = []
@@ -185,6 +195,22 @@ class Beds24Client:
             except (KeyError, ValueError):
                 continue
             return
+
+
+def _messages(result: Any) -> str:
+    """Begründungen, die Beds24 je Eintrag mitschickt."""
+    if not isinstance(result, dict):
+        return ""
+    found: list[str] = []
+    for kind in ("errors", "warnings"):
+        entries = result.get(kind)
+        for entry in entries if isinstance(entries, list) else []:
+            if isinstance(entry, dict):
+                parts = (entry.get("field"), entry.get("message"))
+                found.append(": ".join(str(part) for part in parts if part))
+            else:
+                found.append(str(entry))
+    return "; ".join(text for text in found if text)[:300]
 
 
 def _checked(path: str, body: Any) -> dict[str, Any]:

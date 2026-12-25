@@ -6,7 +6,7 @@ Getestet mit Home Assistant 2026.10.4 und 2026.12.3 gegen echte FTP-Server (pyft
 
 ## Voraussetzungen
 
-- `beds24_calendar` ab 0.3.0 und `booking_access` ab 0.4.0. Beide sind in diesem Repository enthalten.
+- `beds24_calendar` ab 0.3.1 und `booking_access` ab 0.4.0. Beide sind in diesem Repository enthalten.
 - Der Türzugang läuft im echten Betrieb und zeigt QR-Codes als vorhanden.
 - Ein eigener Ordner auf dem Webspace, der über das Web erreichbar ist, möglichst mit https.
 
@@ -61,7 +61,11 @@ Als Ende gilt das Ende des Türzugangs, also die Abreise samt eingestelltem Vers
 
 Hochladen, Löschen und der Eintrag in Beds24 werden gleich behandelt. Nach den eingestellten Wiederholungen kommt eine Push-Meldung, die alle offenen Fehler zusammenfasst. Die Versuche laufen weiter. Danach kommt höchstens eine Meldung am Tag, solange etwas offen ist. Eine Ausnahme: Kommt zu einer Störung am Webspace eine an Beds24 hinzu oder umgekehrt, wird das sofort gemeldet. Neustarts lösen keine zusätzliche Meldung aus.
 
-Störungen stehen außerdem unter Reparaturen. Der Knopf **Alles neu hochladen** wiederholt alles sofort und hilft auch, wenn jemand Dateien oder Info-Codes von Hand gelöscht hat.
+Störungen stehen außerdem unter Reparaturen, und jeder gescheiterte Versuch steht mit Grund im Protokoll. Das Attribut `bookings` am Sensor **Bereitgestellte QR-Codes** zeigt den Stand je Buchung.
+
+Ob ein Info-Code wirklich in Beds24 steht, prüft das Modul mit einem erneuten Abruf. Fehlt er trotz Erfolgsmeldung, zählt das als Fehler. Wird er später in Beds24 gelöscht, trägt das Modul ihn wieder ein, solange die Buchung läuft oder bevorsteht.
+
+Der Knopf **Alles neu hochladen** wiederholt alles sofort. Bleibt etwas offen, erscheint der Grund direkt in der Oberfläche.
 
 ## Sicherheit
 
