@@ -82,3 +82,40 @@ async def test_reason_from_beds24_without_secret(beds24, write, caplog):
     beds24.post_result = {"success": True, "warnings": [{"message": "ignored geheim"}]}
     await write("geheim")
     assert "Hinweis von Beds24 zu Buchung 1: ignored ..." in caplog.text
+
+
+async def test_missing_scope_is_asked_once(beds24, write):
+    beds24.scopes = ["read:bookings", "read:properties"]
+    with pytest.raises(InfoCodeError, match="Vorhanden: read:bookings, read:prop"):
+        await write("a")
+    requests = len(beds24.requests)
+    with pytest.raises(InfoCodeError, match="Schreibrecht"):
+        await write("a")
+    assert len(beds24.requests) == requests
+
+
+async def test_new_credential_allows_writing(hass, beds24, write):
+    beds24.scopes = ["read:bookings"]
+    with pytest.raises(InfoCodeError):
+        await write("a")
+    entry = hass.config_entries.async_get_entry("beds24")
+    hass.config_entries.async_update_entry(entry, unique_id="99")
+    beds24.scopes = ["read:bookings", "write:bookings"]
+    flow = await entry.start_reconfigure_flow(hass)
+    # Auch wenn der Refresh-Token zufällig gleich bleibt, muss neu geladen werden.
+    await hass.config_entries.flow.async_configure(
+        flow["flow_id"], {"auth_type": "invite_code", "credential": "neu"}
+    )
+    await hass.async_block_till_done()
+    await write("a")
+    assert beds24.info(1, "QR") == ["a"]
+
+
+async def test_long_life_token_is_read_only(hass, beds24):
+    beds24.set(booking(1, "2027-01-05", "2027-01-08"))
+    beds24.scopes = ["read:bookings"]
+    entry = beds24_entry(calendar_subentry("EG", ["10"]))
+    object.__setattr__(entry, "data", {"long_life_token": "lang", "webhook_id": "hook"})
+    await setup(hass, entry)
+    with pytest.raises(InfoCodeError, match="können nur lesen"):
+        await async_set_info_code(hass, "1", "QR", "a", lambda old: False)

@@ -60,6 +60,7 @@ class Beds24Coordinator(DataUpdateCoordinator[Bookings]):
         self.properties: dict[str, dict[str, Any]] = {}
         self.last_sync: datetime | None = None
         self._properties_loaded: datetime | None = None
+        self._write_denied: str | None = None
         # Beginn des letzten erfolgreichen Abrufs seit dem Start.
         self._read_at: datetime | None = None
         # private: Datei ist nur für den Benutzer von Home Assistant lesbar.
@@ -92,6 +93,8 @@ class Beds24Coordinator(DataUpdateCoordinator[Bookings]):
         Der Stand wird vorher frisch gelesen. So entsteht auch dann kein zweiter
         Eintrag, wenn die Antwort auf den letzten Versuch verloren ging.
         """
+        if self._write_denied:
+            raise InfoCodeError(self._write_denied)
         try:
             current = _by_id(await self.client.bookings(id=booking_id))
             if booking_id not in current:
@@ -106,11 +109,12 @@ class Beds24Coordinator(DataUpdateCoordinator[Bookings]):
                     )
                 item["id"] = existing["id"]
             await self.client.save_info_item(booking_id, item)
+        except Beds24AuthError as err:
+            # Rechte eines Zugangs ändern sich nie. Weitere Versuche kosten nur
+            # Abfragen, bis unter "Neu konfigurieren" ein neuer eingetragen ist.
+            self._write_denied = await self._missing_write_scope()
+            raise InfoCodeError(self._write_denied or str(err)) from err
         except Beds24Error as err:
-            if await self._lacks_write_scope():
-                raise InfoCodeError(
-                    f"Dem Beds24-Zugang fehlt das Schreibrecht für Buchungen ({err})"
-                ) from err
             raise InfoCodeError(str(err)) from err
 
     def info_code(self, booking_id: str, code: str) -> InfoCodeState | None:
@@ -121,12 +125,23 @@ class Beds24Coordinator(DataUpdateCoordinator[Bookings]):
         text = (item.get("text") or "").strip() if item else ""
         return InfoCodeState(text, self._read_at)
 
-    async def _lacks_write_scope(self) -> bool:
+    async def _missing_write_scope(self) -> str | None:
+        """Erklärung, falls der Zugang nicht schreiben darf."""
+        if self.client.read_only:
+            return (
+                "Langlebige Token von Beds24 können nur lesen. "
+                "Nötig ist ein Invite-Code mit Schreibrecht für Buchungen"
+            )
         try:
             scopes = (await self.client.token_details()).get("scopes")
         except Beds24Error:
-            return False
-        return bool(scopes) and not {"write:bookings", "all:bookings"} & set(scopes)
+            return None
+        if not scopes or {"write:bookings", "all:bookings"} & set(scopes):
+            return None
+        return (
+            "Dem Beds24-Zugang fehlt das Schreibrecht für Buchungen. "
+            f"Vorhanden: {', '.join(sorted(map(str, scopes)))}"
+        )
 
     async def _async_update_data(self) -> Bookings:
         started = dt_util.utcnow()

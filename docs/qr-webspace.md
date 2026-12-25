@@ -14,7 +14,7 @@ Getestet mit Home Assistant 2026.10.4 und 2026.12.3 gegen echte FTP-Server (pyft
 
 1. Lege auf dem Webspace einen Ordner an, zum Beispiel `/htdocs/qr`, und darin eine leere Datei `index.html`. Sie verhindert, dass der Webserver die Dateinamen auflistet.
 2. Installiere die Dateien nach der [Anleitung im README](../README.md#installation) und starte Home Assistant neu.
-3. Erstelle in Beds24 unter Einstellungen > Marktplatz > API einen neuen Invite-Code: Leserechte `bookings`, `bookings-personal`, `properties` und Schreibrecht `bookings`. Trage ihn bei der Integration **Beds24 Kalender** im Menü des Kontos über **Neu konfigurieren** ein. Das Schreibrecht lässt sich beim vorhandenen Zugang nicht nachrüsten.
+3. Erstelle in Beds24 unter Einstellungen > Marktplatz > API einen neuen Invite-Code: Leserechte `bookings`, `bookings-personal`, `properties` und Schreibrecht `bookings`. Trage ihn bei der Integration **Beds24 Kalender** im Menü des Kontos über **Neu konfigurieren** ein. Das Schreibrecht lässt sich beim vorhandenen Zugang nicht nachrüsten. Ein langlebiges Token (Long Life Token) kann bei Beds24 nur lesen und reicht hier nicht.
 4. Füge die Integration **Buchungs-QR-Codes auf Webspace** hinzu. Sie prüft Anmeldung, Schreibrecht und Adresse mit einer Testdatei, die sie sofort wieder löscht.
 
 Danach lädt das Modul sofort die QR-Codes aller laufenden und kommenden Buchungen hoch und schreibt die Info-Codes.

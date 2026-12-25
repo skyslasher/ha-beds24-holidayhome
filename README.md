@@ -6,7 +6,7 @@ Das Repository enthält sieben Integrationen und drei Automationsvorlagen. Jede 
 
 | Teil | Version | Aufgabe | Anleitung |
 |---|---|---|---|
-| `beds24_calendar` | 0.3.1 | Buchungen aus Beds24 als Kalender | [Buchungssteuerung](docs/buchungssteuerung.md) |
+| `beds24_calendar` | 0.3.2 | Buchungen aus Beds24 als Kalender | [Buchungssteuerung](docs/buchungssteuerung.md) |
 | `booking_control` | 0.2.0 | Ereignisse und Zeitfenster je Wohneinheit | [Buchungssteuerung](docs/buchungssteuerung.md) |
 | `booking_access` | 0.4.0 | Türzugang per PIN und QR-Code in UniFi Access | [Türzugang](docs/tuerzugang.md) |
 | `booking_qr_web` | 0.1.2 | QR-Codes auf Webspace für Mailings aus Beds24 | [QR-Codes](docs/qr-webspace.md) |

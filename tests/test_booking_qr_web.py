@@ -255,6 +255,8 @@ async def test_info_code_errors(hass, beds24, ftp, pushes, start, move):
     assert "Hochladen" in pushes[1]
     assert "Schreibrecht" in pushes[1]
     beds24.scopes = ["write:bookings"]
+    # Andere Rechte gibt es nur mit neuem Zugang, danach lädt das Konto neu.
+    await hass.config_entries.async_reload("beds24")
     ftp.start()
     await move(12)
     assert len(beds24.info(1, "QR")) == len(beds24.info(2, "QR")) == 1

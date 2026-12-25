@@ -63,6 +63,11 @@ class Beds24Client:
         self._set_token(body)
         return refresh_token
 
+    @property
+    def read_only(self) -> bool:
+        """Langlebige Token gibt es bei Beds24 nur mit Leserechten."""
+        return self._long_life_token is not None
+
     async def token_details(self) -> dict[str, Any]:
         """Liefert Kontonummer und Rechte des Tokens."""
         body = await self._get("/authentication/details")
